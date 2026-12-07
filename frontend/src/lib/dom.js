@@ -19,6 +19,7 @@ export function h(tag, attrs = {}, ...children) {
 export const frag = (...children) => { const f = document.createDocumentFragment(); for (const c of children.flat()) { if (c != null) f.append(c.nodeType ? c : document.createTextNode(String(c))) } return f }
 
 const ICON_MARKUP = {
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   house: '<path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9"/><path d="M9 21v-7h6v7"/>',
   'chart-no-axes-combined': '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-5 5"/><path d="M15 9h4v4"/>',
   'plus-circle': '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
