@@ -291,6 +291,7 @@ function renderLiabilities(snap, debtRisk) {
       emptyState('بدهی‌ها', 'وام، قسط یا قرض خود را با مبلغ باقی‌مانده، نرخ سود و سررسید ثبت کنید.', button('افزودن بدهی', { onclick: () => liabilityForm() })),
     )),
   ))
+  p.append(learningPrompt(1, 'بیداری مالی', 'برای شناخت نسبت دارایی، بدهی و ارزش خالص، جلسه آغازین مسیر را مطالعه کن.'))
 }
 
 function liabilityForm() {
