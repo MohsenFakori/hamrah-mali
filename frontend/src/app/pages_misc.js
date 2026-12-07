@@ -1,7 +1,7 @@
 // app/pages_misc.js — گزارش‌ها/یادگیری/یادداشت/اعلان/جست‌وجو/تنظیمات/تعارض/sync/بیشتر
 import { h, icon } from '../lib/dom.js'
 import { route, navigate } from './router.js'
-import { api, getToken } from '../lib/api.js'
+import { api, getToken, clearToken } from '../lib/api.js'
 import { money, pct, faDigits, periodLabel, tomanToRial, formatAmountInput, dateLabel, timeLabel } from '../lib/fmt.js'
 import { card, statTile, badge, button, emptyState, alertBox, loadingRow, toast, field, input, select, modal } from '../components/ui.js'
 import { page, requireAuth, renderLoading, errorPage } from './pages.js'
@@ -416,9 +416,11 @@ route('#/settings', async () => {
     )),
     card('خروج از حساب', h('button', { class: 'h-10 w-full rounded-xl border border-danger/40 text-xs text-danger hover:bg-danger/10', onclick: async () => {
       await api.post('/auth/logout').catch(() => {})
-      localStorage.clear()
+      clearToken()
+      localStorage.removeItem('hm_token')
+      localStorage.removeItem('hm_device')
+      localStorage.removeItem('hm_user')
       location.hash = '#/auth/login'
-      location.reload()
     } }, 'خروج در این دستگاه')),
   ))
 })
