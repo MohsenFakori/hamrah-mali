@@ -18,7 +18,12 @@ async function boot() {
     if (saved) setToken(saved)
     await routerStart()
     shellMount(document.getElementById('app'))
-    syncStart()
+    // خطای راه‌اندازی sync نباید مانع استفاده محلی از برنامه شود.
+    try {
+      await syncStart()
+    } catch (err) {
+      console.error('[Hamrah Mali] Sync startup failed; local mode remains available:', err)
+    }
     if (!location.hash) location.hash = saved ? '#/home' : '#/auth/login'
     else if (!saved && !location.hash.startsWith('#/auth')) location.hash = '#/auth/login'
     await routerRender()
