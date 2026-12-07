@@ -195,16 +195,16 @@ $resp = (new HamrahMali\Core\Kernel())->handle($req);
 check('هویت مشترک: همان توکن به API مدیریت دسترسی دارد', $resp->status() === 200);
 
 // مدیر محدود نباید بتواند نقشی با مجوزهای فراتر از اختیارات خود اعطا کند.
-$elevatedRoleId = HamrahMali\\Core\\Uuid::v4();
-$elevatedPermissionId = HamrahMali\\Core\\Uuid::v4();
+$elevatedRoleId = HamrahMali\Core\Uuid::v4();
+$elevatedPermissionId = HamrahMali\Core\Uuid::v4();
 $pdo->prepare('INSERT INTO roles (id, code, name, description, scope, is_system, created_at, updated_at) VALUES (?,?,?,?,?,0,?,?)')
     ->execute([$elevatedRoleId, 'test_elevated_role', 'نقش با دسترسی بیشتر', 'نقش تست منع ارتقای دسترسی', 'global', gmdate('c'), gmdate('c')]);
 $pdo->prepare('INSERT INTO permissions (id, code, description, created_at) VALUES (?,?,?,?)')
     ->execute([$elevatedPermissionId, 'admin.users.manage', 'مجوز مدیریت کاربران', gmdate('c')]);
 $pdo->prepare('INSERT INTO role_permissions (role_id, permission_id) VALUES (?,?)')
     ->execute([$elevatedRoleId, $elevatedPermissionId]);
-$req = new HamrahMali\\Core\\Request('POST', '/api/v1/admin/users/' . $accountId . '/roles', [], ['role_code' => 'test_elevated_role'], [], $authHeaders);
-$resp = (new HamrahMali\\Core\\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/users/' . $accountId . '/roles', [], ['role_code' => 'test_elevated_role'], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
 check('RBAC: مدیر محدود نمی‌تواند مجوز فراتر از اختیارات خود اعطا کند', $resp->status() === 403);
 $req = new HamrahMali\Core\Request('GET', '/api/v1/me', [], [], [], $authHeaders);
 $resp = (new HamrahMali\Core\Kernel())->handle($req);
