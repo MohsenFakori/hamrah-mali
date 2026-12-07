@@ -288,7 +288,8 @@ function renderLesson(lesson) {
       ),
     ),
   ))
-  if (lesson.demo) renderDiscussion(demoDiscussion)\n  else api.get('/learning/lessons/' + l.id + '/discussion').then(renderDiscussion).catch(e => { discussionHost.innerHTML = ''; discussionHost.append(alertBox('warning', 'دریافت پرسش و پاسخ ممکن نشد: ' + e.message)) })
+  if (lesson.demo) renderDiscussion(demoDiscussion)
+  else api.get('/learning/lessons/' + l.id + '/discussion').then(renderDiscussion).catch(e => { discussionHost.innerHTML = ''; discussionHost.append(alertBox('warning', 'دریافت پرسش و پاسخ ممکن نشد: ' + e.message)) })
 }
 
 // ————— یادداشت‌ها —————
