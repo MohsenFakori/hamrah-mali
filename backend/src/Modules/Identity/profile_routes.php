@@ -48,10 +48,13 @@ return function (\HamrahMali\Core\Router $router): void {
             $userId = AuthContext::userId();
             $permissions = \HamrahMali\Modules\Access\RbacService::permissionsForUser($userId);
             $roles = \HamrahMali\Modules\Access\RbacService::rolesForUser($userId);
+            $isAdmin = count(array_filter($permissions, static fn(string $p): bool => str_starts_with($p, 'admin.'))) > 0;
+            $plan = \\HamrahMali\\Modules\\Entitlement\\EntitlementService::currentPlan($userId);
             return Response::success([
                 'permissions' => $permissions,
                 'roles' => $roles,
-                'is_admin' => count(array_filter($permissions, static fn(string $p): bool => str_starts_with($p, 'admin.'))) > 0,
+                'is_admin' => $isAdmin,
+                'plan' => $plan ? ['code' => $plan['code'], 'name' => $plan['name']] : null,
                 'entitlements' => \HamrahMali\Modules\Entitlement\EntitlementService::effectiveForUser($userId),
             ]);
         });
