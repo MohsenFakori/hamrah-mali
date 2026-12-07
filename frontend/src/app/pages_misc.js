@@ -141,6 +141,9 @@ function renderLesson(lesson) {
   const p = page()
   p.innerHTML = ''
   const l = lesson.lesson
+  if (!lesson.locked && (!lesson.progress || lesson.progress.status === 'not_started')) {
+    api.post(`/learning/lessons/${l.id}/progress`, { status: 'in_progress' }).catch(() => {})
+  }
   p.append(h('div', { class: 'space-y-4' },
     card(l.title, h('div', { class: 'space-y-3' },
       lesson.locked ? alertBox('warning', 'برای باز شدن این درس، درس‌های پیش‌نیاز را کامل کنید.') : null,
