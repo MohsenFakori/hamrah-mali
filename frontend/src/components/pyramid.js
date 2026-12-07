@@ -10,11 +10,12 @@ export function pyramidSvg({ currentOrder = 0, onSelect, heightOrder = 7 }) {
   for (let i = 1; i <= 7; i++) {
     const poly = document.createElementNS(ns, 'polygon')
     // هندسه هرم: لایه ۷ بالا (رأس)، لایه ۱ پایین
-    const spread = 300 - (i - 1) * 38 // عرض پایه هر لایه از بالا
     const top = 8 + (7 - i) * 38
-    const bottom = top + 33
-    const half = spread / 2 - 1
-    poly.setAttribute('points', `150,${top} ${150 + half},${top} ${150 + half - 13},${bottom} ${150 - half + 13},${bottom}`)
+    const bottom = i === 1 ? 266 : top + 33
+    // عرض هر لایه از رأس به سمت قاعده افزایش می‌یابد؛ هم‌هندسه با UI Kit مرجع
+    const topHalf = i === 7 ? 0 : (7 - i) * 23 - 4
+    const bottomHalf = i === 7 ? 19 : topHalf + 21
+    poly.setAttribute('points', ` ${150 - topHalf},${top} ${150 + topHalf},${top} ${150 + bottomHalf},${bottom} ${150 - bottomHalf},${bottom} `)
     poly.setAttribute('fill', LAYER_COLORS[i - 1])
     poly.setAttribute('class', `pyramid-layer${i === currentOrder ? ' active' : ''}`)
     poly.setAttribute('tabindex', '0')
