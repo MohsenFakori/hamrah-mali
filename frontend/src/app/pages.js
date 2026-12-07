@@ -325,7 +325,7 @@ function renderSalvationJourney(snap, journeyData = {}) {
   const steps = [
     { title: 'بودجه‌بندی و فهرست دارایی', detail: 'درآمد و هزینه ماهانه را ثبت کن و فهرست دارایی‌ها و حساب‌ها را کامل کن.', done: budgetReady, href: '#/entry', action: 'ثبت اطلاعات مالی', note: budgetReady ? 'اطلاعات پایه جریان نقدی و دست‌کم یک دارایی یا حساب ثبت شده‌اند.' : 'برای شروع، درآمد و هزینه ماهانه و فهرست دارایی‌ها/حساب‌ها را ثبت کن.' },
     { title: 'ساخت ضربه‌گیر اقتصادی', detail: 'هدف حداقل، پوشش سه ماه هزینه ضروری است.', done: bufferReady, href: '#/emergency-fund', action: 'برنامه ضربه‌گیر', note: bufferReady ? 'حداقل سه ماه هزینه ضروری پوشش داده شده است.' : 'پوشش فعلی: ' + months(ef.months_covered_x100 || 0) + '؛ هدف اولیه سه ماه است.' },
-    { title: 'نشتی‌یابی و کنترل هزینه‌ها', detail: 'هزینه واقعی را با بودجه دسته‌ای مقایسه کن.', done: budgetReviewed, href: '#/entry', action: 'بازبینی هزینه‌ها', note: !budgetItems.length ? 'برای بررسی انحراف هزینه‌ها، ابتدا بودجه دسته‌ای و هزینه‌های تفکیک‌شده لازم است.' : budgetReviewed ? 'در داده‌های مقایسه‌شده، عبور از سقف بودجه دیده نمی‌شود.' : 'در یک یا چند دسته، هزینه واقعی از بودجه ثبت‌شده بیشتر است.' },
+    { title: 'نشتی‌یابی و کنترل هزینه‌ها', detail: 'هزینه واقعی را با بودجه دسته‌ای مقایسه کن.', done: budgetReviewed, href: budgetItems.length ? '#/entry' : null, action: budgetItems.length ? 'بازبینی هزینه‌ها' : null, note: !budgetItems.length ? 'برای تأیید این مرحله، مقایسه بودجه دسته‌ای با هزینه واقعی لازم است؛ این قابلیت هنوز در رابط کاربری کامل نشده و آن را به‌اشتباه انجام‌شده نشان نمی‌دهیم.' : budgetReviewed ? 'در داده‌های مقایسه‌شده، عبور از سقف بودجه دیده نمی‌شود.' : 'در یک یا چند دسته، هزینه واقعی از بودجه ثبت‌شده بیشتر است.' },
     { title: 'به‌روزرسانی سبد دارایی', detail: 'ارزش روز دارایی‌های غیرنقدی را بازبینی کن.', done: assetListReady, href: '#/assets', action: 'بازبینی دارایی‌ها', note: assetListReady ? 'دارایی ثبت شده است؛ ارزش روز آن را دوره‌ای بازبینی کن.' : 'هنوز دارایی غیرحسابی ثبت نشده است.' },
     { title: 'تعیین هدف مالی', detail: 'یک هدف روشن، قابل‌اندازه‌گیری و زمان‌دار انتخاب کن.', done: goalReady, href: '#/goals', action: 'تعیین هدف مالی', note: goalReady ? 'حداقل یک هدف مالی فعال داری.' : 'هنوز هدف مالی فعالی ثبت نشده است.' },
     { title: 'تقویت درآمد و مازاد ماهانه', detail: 'درآمد را نسبت به هزینه‌ها بسنج و برای ایجاد مازاد برنامه‌ریزی کن.', done: incomeReady, href: '#/entry', action: 'بررسی جریان نقدی', note: incomeReady ? 'در آخرین ماه ثبت‌شده، درآمد از هزینه بیشتر بوده است.' : 'در آخرین ماه ثبت‌شده هنوز مازاد درآمد بر هزینه دیده نمی‌شود.' },
@@ -333,7 +333,6 @@ function renderSalvationJourney(snap, journeyData = {}) {
   const currentIndex = Math.max(0, steps.findIndex((step) => !step.done))
   const allDone = steps.every((step) => step.done)
   const completed = steps.filter((step) => step.done).length
-  const stageIndex = allDone ? steps.length : currentIndex
   const stageTitle = allDone ? 'وقت بازبینی سه‌ماهه است' : steps[currentIndex].title
 
   return h('section', { class: 'glass rounded-2xl p-5 sm:p-6' },
@@ -350,7 +349,7 @@ function renderSalvationJourney(snap, journeyData = {}) {
       h('p', { class: 'text-[10px] text-brand' }, allDone ? 'مرحله بعدی شما' : 'اکنون در این مرحله هستید'),
       h('h3', { class: 'mt-1 text-sm font-bold' }, stageTitle),
       h('p', { class: 'mt-1 text-[10px] leading-6 text-muted' }, allDone ? 'سه ماه آینده را صرف تثبیت عادت‌ها کنید و سپس بودجه، دارایی‌ها و اهداف را دوباره ارزیابی کنید.' : steps[currentIndex].note),
-      !allDone ? h('a', { href: steps[currentIndex].href, class: 'mt-3 inline-flex items-center gap-2 rounded-xl gradient-brand px-4 py-2.5 text-[10px] font-bold text-white' }, steps[currentIndex].action, icon('arrow-left', 'size-3')) : null,
+      !allDone && steps[currentIndex].href ? h('a', { href: steps[currentIndex].href, class: 'mt-3 inline-flex items-center gap-2 rounded-xl gradient-brand px-4 py-2.5 text-[10px] font-bold text-white' }, steps[currentIndex].action, icon('arrow-left', 'size-3')) : null,
     ),
     h('div', { class: 'mt-5 space-y-2' },
       ...steps.map((step, index) => {
@@ -370,7 +369,7 @@ function renderSalvationJourney(snap, journeyData = {}) {
             ),
             h('p', { class: 'mt-1 text-[10px] leading-5 text-muted' }, step.detail),
             h('p', { class: 'mt-1 text-[10px] leading-5 ' + (isCurrent ? 'text-brand/90' : 'text-subtle') }, step.note),
-            isCurrent ? h('a', { href: step.href, class: 'mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-brand hover:underline' }, step.action, icon('arrow-left', 'size-3')) : null,
+            isCurrent && step.href ? h('a', { href: step.href, class: 'mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-brand hover:underline' }, step.action, icon('arrow-left', 'size-3')) : null,
           ),
         )
       }),
