@@ -24,7 +24,7 @@ function saveAdminSession(data) {
 function normalizeAdminMobile(value) {
   const digits = String(value || '')
     .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
-    .replace(/\\D/g, '')
+    .replace(/\D/g, '')
   return digits.startsWith('98') ? '0' + digits.slice(2) : digits
 }
 
@@ -38,7 +38,7 @@ function adminAuthPage(register = false) {
   const submit = async () => {
     try {
       const payload = {
-        mobile: mobileEl.value.replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))),
+        mobile: normalizeAdminMobile(mobileEl.value),
         password: passwordEl.value,
       }
       if (register) {
