@@ -113,8 +113,9 @@ async function loadWorkspaceAccess() {
     if (!access.is_admin) return
     const switcher = document.getElementById('workspace-switcher')
     if (!switcher) return
+    const roleLabel = (access.roles || []).filter(role => role.code !== 'user').map(role => role.name).join('، ') || 'مدیر سامانه'
     switcher.append(
-      h('span', { class: 'hidden rounded-full border border-blue-400/30 bg-blue-400/10 px-2 py-1 text-[9px] text-blue-200 sm:inline-flex' }, 'مدیر سامانه'),
+      h('span', { class: 'hidden rounded-full border border-blue-400/30 bg-blue-400/10 px-2 py-1 text-[9px] text-blue-200 sm:inline-flex' }, roleLabel),
       h('a', { href: '#/admin', class: 'rounded-lg border border-blue-400/30 px-2.5 py-2 text-[10px] text-blue-200 hover:bg-blue-400/10' }, 'ورود به پنل مدیریت'),
     )
     switcher.classList.remove('hidden')
