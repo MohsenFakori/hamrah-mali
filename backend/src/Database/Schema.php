@@ -30,6 +30,7 @@ final class Schema
         // ————— 9.2 هویت و دسترسی —————
         $stmts[] = "CREATE TABLE IF NOT EXISTS users (
             id {$pk}, mobile TEXT UNIQUE NOT NULL, email TEXT UNIQUE, password_hash TEXT,
+            account_type TEXT NOT NULL DEFAULT 'user' CHECK (account_type IN ('user','admin')),
             display_name TEXT, status TEXT NOT NULL DEFAULT 'pending',
             mobile_verified_at {$ts()}, email_verified_at {$ts()}, last_login_at {$ts()},
             failed_login_count INTEGER DEFAULT 0, locked_until {$ts()},
@@ -531,6 +532,19 @@ final class Schema
 
         foreach ($stmts as $sql) {
             $pdo->exec($sql);
+        }
+
+        // سازگاری با دیتابیس‌های توسعه‌ای قدیمی: افزودن account_type بدون حذف داده‌ها.
+        if ($sqlite) {
+            $columns = $pdo->query('PRAGMA table_info(users)')->fetchAll(PDO::FETCH_ASSOC);
+            $hasAccountType = count(array_filter($columns, static fn(array $column): bool => $column['name'] === 'account_type')) > 0;
+        } else {
+            $check = $pdo->prepare("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'account_type'");
+            $check->execute();
+            $hasAccountType = (int)$check->fetchColumn() > 0;
+        }
+        if (!$hasAccountType) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN account_type TEXT NOT NULL DEFAULT 'user'");
         }
     }
 }
