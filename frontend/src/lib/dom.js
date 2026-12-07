@@ -19,11 +19,16 @@ export function h(tag, attrs = {}, ...children) {
 export const frag = (...children) => { const f = document.createDocumentFragment(); for (const c of children.flat()) { if (c != null) f.append(c.nodeType ? c : document.createTextNode(String(c))) } return f }
 
 export function icon(name, cls = 'size-4', alt) {
-  const img = document.createElement('img')
-  img.src = `/icons/${name}.svg`
-  img.alt = alt || ''
-  img.setAttribute('aria-hidden', alt ? 'false' : 'true')
-  img.className = cls + ' inline-block shrink-0'
-  img.loading = 'lazy'
-  return img
+  // آیکن‌ها به‌صورت mask رندر می‌شوند تا رنگ text-* به‌درستی روی SVG اعمال شود.
+  const el = document.createElement('span')
+  el.className = cls.split(/\\s+/).filter((token) => token && token !== 'invert').join(' ') + ' inline-block shrink-0 icon-mask'
+  el.style.maskImage = `url("/icons/${name}.svg")`
+  el.style.webkitMaskImage = `url("/icons/${name}.svg")`
+  if (alt) {
+    el.setAttribute('role', 'img')
+    el.setAttribute('aria-label', alt)
+  } else {
+    el.setAttribute('aria-hidden', 'true')
+  }
+  return el
 }
