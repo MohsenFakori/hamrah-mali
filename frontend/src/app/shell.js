@@ -33,7 +33,6 @@ export function mount(el) {
       ),
       h('div', { class: 'flex items-center gap-2' },
         syncBadge(),
-        h('div', { id: 'workspace-switcher', class: 'hidden items-center gap-2' }),
         h('a', { href: '#/notifications', class: 'grid size-9 place-items-center rounded-xl glass hover:bg-white/10', 'aria-label': 'اعلان‌ها' }, icon('bell', 'size-4')),
         h('a', { href: '#/search', class: 'grid size-9 place-items-center rounded-xl glass hover:bg-white/10', 'aria-label': 'جست‌وجو' }, icon('search', 'size-4')),
       ),
@@ -42,6 +41,7 @@ export function mount(el) {
   ))
 
   // سایدبار دسکتاپ با دسته‌بندی کامل؛ ناوبری موبایل در پایین صفحه حفظ می‌شود.
+  const workspace = h('div', { class: 'grid min-w-0 gap-5 md:grid-cols-[250px_minmax(0,1fr)] md:gap-7' })
   const desktopGroups = [
     { title: 'نمای کلی', items: [
       { hash: '#/home', label: 'داشبورد', ic: 'house' },
@@ -184,16 +184,6 @@ async function loadWorkspaceAccess() {
       )
     }
     if (access.is_admin) {
-      const switcher = document.getElementById('workspace-switcher')
-      if (switcher) {
-        const roleLabel = (access.roles || []).filter(role => role.code !== 'user').map(role => role.name).join('، ') || 'مدیر سامانه'
-        switcher.append(
-          h('span', { class: 'hidden rounded-full border border-blue-400/30 bg-blue-400/10 px-2 py-1 text-[9px] text-blue-200 sm:inline-flex' }, roleLabel),
-          h('a', { href: '#/admin', class: 'rounded-lg border border-blue-400/30 px-2.5 py-2 text-[10px] text-blue-200 hover:bg-blue-400/10' }, 'ورود به پنل مدیریت'),
-        )
-        switcher.classList.remove('hidden')
-        switcher.classList.add('flex')
-      }
       const adminEntry = document.getElementById('sidebar-admin-entry')
       if (adminEntry) {
         adminEntry.classList.remove('hidden')
