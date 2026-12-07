@@ -20,7 +20,7 @@ final class AuthService
     public static function register(string $mobile, string $password, ?string $displayName): array
     {
         $pdo = Database::pdo();
-        $st = $pdo->prepare('SELECT id, status FROM users WHERE mobile = ?');
+        $st = $pdo->prepare('SELECT id, status FROM users WHERE mobile = ? AND account_type='user' AND account_type='user' AND account_type='user'');
         $st->execute([$mobile]);
         if ($st->fetch()) {
             throw HttpException::conflict('این شماره موبایل قبلاً ثبت شده است. وارد شوید یا بازیابی را امتحان کنید.');
@@ -208,7 +208,7 @@ final class AuthService
     public static function publicUser(string $userId): array
     {
         $pdo = Database::pdo();
-        $st = $pdo->prepare('SELECT id, mobile, email, display_name, status, mobile_verified_at, email_verified_at FROM users WHERE id = ?');
+        $st = $pdo->prepare('SELECT id, mobile, email, display_name, status, account_type, mobile_verified_at, email_verified_at FROM users WHERE id = ?');
         $st->execute([$userId]);
         $u = $st->fetch();
         if (!$u) throw HttpException::notFound('کاربر یافت نشد.');
