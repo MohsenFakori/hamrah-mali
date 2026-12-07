@@ -25,6 +25,7 @@ async function boot() {
       console.error('[Hamrah Mali] Sync startup failed; local mode remains available:', err)
     }
     if (!location.hash) location.hash = saved ? '#/home' : '#/auth/login'
+    else if (!saved && location.hash.startsWith('#/admin')) location.hash = '#/admin/login'
     else if (!saved && !location.hash.startsWith('#/auth')) location.hash = '#/auth/login'
     await routerRender()
   } catch (err) {
