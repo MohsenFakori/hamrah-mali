@@ -4,7 +4,8 @@ let notFound = null
 let currentCleanup = null
 
 export function route(pattern, handler, opts = {}) {
-  routes.push({ pattern: pattern.replace(/\/$/, '') || '/', handler, auth: opts.auth !== false })
+  const normalizedPattern = pattern.replace(/^#/, '').replace(/\/$/, '') || '/'
+  routes.push({ pattern: normalizedPattern, handler, auth: opts.auth !== false })
 }
 
 export function setNotFound(fn) { notFound = fn }
