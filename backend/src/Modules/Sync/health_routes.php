@@ -5,10 +5,19 @@ declare(strict_types=1);
 namespace HamrahMali\Modules\Sync;
 
 use HamrahMali\Core\Database;
-use HamrahMali\Core\Uuid;
 
 /** health + meta — فاز ۱: health check برای API و DB */
 return function (\HamrahMali\Core\Router $router): void {
+    // پاسخ دوستانه برای ریشه سرور؛ این مسیر صفحه وب نیست و فقط وضعیت سرویس را معرفی می‌کند.
+    $router->get('/', function (): \HamrahMali\Core\Response {
+        return \HamrahMali\Core\Response::json([
+            'name' => 'Hamrah Mali API',
+            'status' => 'running',
+            'api_base' => '/api/v1',
+            'health_check' => '/api/v1/health',
+        ]);
+    });
+
     $router->get('/api/v1/health', function (\HamrahMali\Core\Request $req): \HamrahMali\Core\Response {
         $db = 'up';
         try {
