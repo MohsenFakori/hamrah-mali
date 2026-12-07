@@ -161,11 +161,17 @@ route('#/home', async () => {
     const snap = await api.get('/finance/snapshot')
     const pyr = await api.get('/pyramid/current').catch(() => null)
     const learningPaths = await api.get('/learning/paths').catch(() => [])
-    renderHome(snap, pyr?.assessment || null, learningPaths)
+    const [goals, budgetCompare] = await Promise.all([
+      api.get('/goals').catch(() => []),
+      snap.cashflow?.period_key
+        ? api.get('/goals/budget-compare?period=' + encodeURIComponent(snap.cashflow.period_key)).catch(() => null)
+        : Promise.resolve(null),
+    ])
+    renderHome(snap, pyr?.assessment || null, learningPaths, { goals, budgetCompare })
   } catch (e) { errorPage(e.message, () => route('#/home')) }
 })
 
-function renderHome(snap, assessment, learningPaths = []) {
+function renderHome(snap, assessment, learningPaths = [], journeyData = {}) {
   const p = page()
   p.innerHTML = ''
   const cf = snap.cashflow
@@ -204,6 +210,7 @@ function renderHome(snap, assessment, learningPaths = []) {
       ),
     ),
 
+    renderSalvationJourney(snap, journeyData),
     h('div', { class: 'grid gap-4 xl:grid-cols-[1.35fr_.85fr]' },
       h('div', { class: 'space-y-4' },
         h('section', { class: 'glass rounded-2xl p-5 sm:p-6' },
@@ -253,8 +260,7 @@ function renderHome(snap, assessment, learningPaths = []) {
         h('section', { class: 'glass rounded-2xl p-5 sm:p-6' },
           h('div', { class: 'flex items-start justify-between gap-3' },
             h('div', {},
-              h('p', { class: 'text-[10px] font-bold tracking-widest text-brand' }, 'YOUR FINANCIAL JOURNEY'),
-              h('h2', { class: 'mt-1 text-base font-bold sm:text-lg' }, 'هرم رشد مالی'),
+              h('h2', { class: 'text-base font-bold sm:text-lg' }, 'هرم رشد مالی'),
               h('p', { class: 'mt-1 text-[10px] leading-5 text-muted' }, 'هفت گام برای ساختن وضعیت مالی پایدارتر'),
             ),
             assessment
@@ -301,6 +307,78 @@ function renderHome(snap, assessment, learningPaths = []) {
     ),
   ))
 }
+
+function renderSalvationJourney(snap, journeyData = {}) {
+  const cf = snap.cashflow || {}
+  const ef = snap.emergency_fund || {}
+  const counts = snap.counts || {}
+  const goals = Array.isArray(journeyData.goals) ? journeyData.goals : []
+  const budgetItems = journeyData.budgetCompare?.items || []
+  const inventoryCount = Number(counts.accounts || 0) + Number(counts.assets || 0)
+  const budgetReady = Boolean(cf.period_key) && budgetItems.length > 0 && inventoryCount > 0
+  const bufferReady = Number(ef.months_covered_x100 || 0) >= 300
+  const budgetReviewed = budgetItems.length > 0 && budgetItems.every((item) => Number(item.actual || 0) <= Number(item.planned || 0))
+  const assetListReady = Number(counts.assets || 0) > 0
+  const goalReady = goals.some((goal) => goal.status === 'active')
+  const incomeReady = Number(cf.income || 0) > Number(cf.expense || 0)
+
+  const steps = [
+    { title: 'بودجه‌بندی و فهرست دارایی', detail: 'یک ماه مالی، بودجه دسته‌ای و دارایی‌ها/حساب‌ها را ثبت کن.', done: budgetReady, href: '#/entry', action: 'تکمیل بودجه و اطلاعات', note: budgetReady ? 'بودجه و اطلاعات پایه ثبت شده‌اند.' : 'برای شروع، ثبت ماه مالی، بودجه و فهرست دارایی‌ها لازم است.' },
+    { title: 'ساخت ضربه‌گیر اقتصادی', detail: 'هدف حداقل، پوشش سه ماه هزینه ضروری است.', done: bufferReady, href: '#/emergency-fund', action: 'برنامه ضربه‌گیر', note: bufferReady ? 'حداقل سه ماه هزینه ضروری پوشش داده شده است.' : 'پوشش فعلی: ' + months(ef.months_covered_x100 || 0) + '؛ هدف اولیه سه ماه است.' },
+    { title: 'نشتی‌یابی و کنترل هزینه‌ها', detail: 'هزینه واقعی را با بودجه دسته‌ای مقایسه کن.', done: budgetReviewed, href: '#/entry', action: 'بازبینی هزینه‌ها', note: !budgetItems.length ? 'برای بررسی انحراف هزینه‌ها، ابتدا بودجه دسته‌ای و هزینه‌های تفکیک‌شده لازم است.' : budgetReviewed ? 'در داده‌های مقایسه‌شده، عبور از سقف بودجه دیده نمی‌شود.' : 'در یک یا چند دسته، هزینه واقعی از بودجه ثبت‌شده بیشتر است.' },
+    { title: 'به‌روزرسانی سبد دارایی', detail: 'ارزش روز دارایی‌های غیرنقدی را بازبینی کن.', done: assetListReady, href: '#/assets', action: 'بازبینی دارایی‌ها', note: assetListReady ? 'دارایی ثبت شده است؛ ارزش روز آن را دوره‌ای بازبینی کن.' : 'هنوز دارایی غیرحسابی ثبت نشده است.' },
+    { title: 'تعیین هدف مالی', detail: 'یک هدف روشن، قابل‌اندازه‌گیری و زمان‌دار انتخاب کن.', done: goalReady, href: '#/goals', action: 'تعیین هدف مالی', note: goalReady ? 'حداقل یک هدف مالی فعال داری.' : 'هنوز هدف مالی فعالی ثبت نشده است.' },
+    { title: 'تقویت درآمد و مازاد ماهانه', detail: 'درآمد را نسبت به هزینه‌ها بسنج و برای ایجاد مازاد برنامه‌ریزی کن.', done: incomeReady, href: '#/entry', action: 'بررسی جریان نقدی', note: incomeReady ? 'در آخرین ماه ثبت‌شده، درآمد از هزینه بیشتر بوده است.' : 'در آخرین ماه ثبت‌شده هنوز مازاد درآمد بر هزینه دیده نمی‌شود.' },
+  ]
+  const currentIndex = Math.max(0, steps.findIndex((step) => !step.done))
+  const allDone = steps.every((step) => step.done)
+  const completed = steps.filter((step) => step.done).length
+  const stageIndex = allDone ? steps.length : currentIndex
+  const stageTitle = allDone ? 'وقت بازبینی سه‌ماهه است' : steps[currentIndex].title
+
+  return h('section', { class: 'glass rounded-2xl p-5 sm:p-6' },
+    h('div', { class: 'flex flex-wrap items-start justify-between gap-3' },
+      h('div', {},
+        h('p', { class: 'text-[10px] font-bold tracking-wide text-brand' }, 'نقشه راه مالی شما'),
+        h('h2', { class: 'mt-1 text-lg font-black sm:text-xl' }, 'چارت رستگاری'),
+        h('p', { class: 'mt-1 text-[10px] leading-6 text-muted' }, 'مسیر مرحله‌به‌مرحله از سامان‌دهی وضعیت مالی تا رشد و آرامش بیشتر'),
+      ),
+      badge(allDone ? '۶ گام تکمیل شد' : 'گام ' + faDigits(String(currentIndex + 1)) + ' از ۶', allDone ? 'success' : 'brand'),
+    ),
+    h('div', { class: 'mt-4' }, progressBar(completed / steps.length * 100, 'bg-success')),
+    h('div', { class: 'mt-4 rounded-xl border border-brand/20 bg-brand/10 p-3 sm:p-4' },
+      h('p', { class: 'text-[10px] text-brand' }, allDone ? 'مرحله بعدی شما' : 'اکنون در این مرحله هستید'),
+      h('h3', { class: 'mt-1 text-sm font-bold' }, stageTitle),
+      h('p', { class: 'mt-1 text-[10px] leading-6 text-muted' }, allDone ? 'سه ماه آینده را صرف تثبیت عادت‌ها کنید و سپس بودجه، دارایی‌ها و اهداف را دوباره ارزیابی کنید.' : steps[currentIndex].note),
+      !allDone ? h('a', { href: steps[currentIndex].href, class: 'mt-3 inline-flex items-center gap-2 rounded-xl gradient-brand px-4 py-2.5 text-[10px] font-bold text-white' }, steps[currentIndex].action, icon('arrow-left', 'size-3')) : null,
+    ),
+    h('div', { class: 'mt-5 space-y-2' },
+      ...steps.map((step, index) => {
+        const isCurrent = !allDone && index === currentIndex
+        const isUpcoming = !step.done && !isCurrent
+        return h('div', { class: 'relative flex gap-3' },
+          h('div', { class: 'relative flex w-8 shrink-0 justify-center' },
+            h('span', { class: 'relative z-10 grid size-8 place-items-center rounded-full border ' + (step.done ? 'border-success/40 bg-success/15 text-success' : isCurrent ? 'border-brand/50 bg-brand/15 text-brand' : 'border-line bg-panel text-muted') },
+              icon(step.done ? 'check' : isCurrent ? 'circle-dot' : 'circle', 'size-4'),
+            ),
+            index < steps.length - 1 ? h('span', { class: 'absolute top-8 bottom-[-10px] w-px bg-line' }) : null,
+          ),
+          h('div', { class: 'mb-2 min-w-0 flex-1 rounded-xl border p-3 ' + (isCurrent ? 'border-brand/30 bg-brand/5' : step.done ? 'border-success/10 bg-success/[.035]' : 'border-line/60 bg-white/[.015]') },
+            h('div', { class: 'flex flex-wrap items-center justify-between gap-2' },
+              h('b', { class: 'text-xs ' + (isCurrent ? 'text-brand' : step.done ? 'text-success' : 'text-white') }, faDigits(String(index + 1)) + '. ' + step.title),
+              badge(step.done ? 'انجام‌شده' : isCurrent ? 'مرحله فعلی' : 'در انتظار', step.done ? 'success' : isCurrent ? 'brand' : 'muted'),
+            ),
+            h('p', { class: 'mt-1 text-[10px] leading-5 text-muted' }, step.detail),
+            h('p', { class: 'mt-1 text-[10px] leading-5 ' + (isCurrent ? 'text-brand/90' : 'text-subtle') }, step.note),
+            isCurrent ? h('a', { href: step.href, class: 'mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-brand hover:underline' }, step.action, icon('arrow-left', 'size-3')) : null,
+          ),
+        )
+      }),
+    ),
+    h('p', { class: 'mt-3 text-[9px] leading-5 text-subtle' }, 'وضعیت گام‌ها از اطلاعات ثبت‌شده در همراه مالی محاسبه می‌شود؛ مواردی که داده کافی ندارند، تکمیل‌شده فرض نمی‌شوند.'),
+  )
+}
+
 function statusLabel(s) {
   return { building: 'در حال ساخت', empty: 'شروع کنید', achieved_minimum: 'هدف حداقل ✓', achieved_recommended: 'هدف مطلوب ✓', insufficient_data: 'داده ناکافی' }[s] || s
 }
