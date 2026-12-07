@@ -85,6 +85,10 @@ function renderReports(rep, to) {
       })(),
     )),
   ))
+  p.append(card('آموزش مرتبط', h('div', { class: 'flex flex-wrap items-center justify-between gap-3' },
+    h('div', {}, h('b', { class: 'text-sm' }, 'نشتی‌گیری مالی و سرمایه‌گذاری اصولی'), h('p', { class: 'mt-1 text-sm leading-6 text-muted' }, 'در این جلسه‌ها یاد می‌گیری داده‌های مالی را تحلیل کنی و تصمیم‌ها را با توجه به هدف و ریسک بگیری.')),
+    h('a', { href: '#/learn', class: 'rounded-xl border border-brand/30 bg-brand/10 px-4 py-2.5 text-sm font-bold text-brand' }, 'مشاهده آموزش‌ها'),
+  )))
 }
 
 // ————— محیط یادگیری —————
