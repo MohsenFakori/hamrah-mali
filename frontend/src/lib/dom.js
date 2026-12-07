@@ -21,7 +21,7 @@ export const frag = (...children) => { const f = document.createDocumentFragment
 export function icon(name, cls = 'size-4', alt) {
   // آیکن‌ها به‌صورت mask رندر می‌شوند تا رنگ text-* به‌درستی روی SVG اعمال شود.
   const el = document.createElement('span')
-  el.className = cls.split(/\\s+/).filter((token) => token && token !== 'invert').join(' ') + ' inline-block shrink-0 icon-mask'
+  el.className = cls.split(/\s+/).filter((token) => token && token !== 'invert').join(' ') + ' inline-block shrink-0 icon-mask'
   el.style.maskImage = `url("/icons/${name}.svg")`
   el.style.webkitMaskImage = `url("/icons/${name}.svg")`
   if (alt) {
