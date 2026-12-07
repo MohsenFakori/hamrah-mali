@@ -18,6 +18,7 @@ final class Schema
     {
         $sqlite = $driver === 'sqlite';
         $uuid = static fn() => $sqlite ? 'TEXT' : 'CHAR(36)';
+        $accountType = $sqlite ? 'TEXT' : 'VARCHAR(16)';
         $money = static fn() => $sqlite ? 'INTEGER' : 'BIGINT'; // integer در خردترین واحد (ADR-004)
         $ts = static fn() => $sqlite ? 'TEXT' : 'DATETIME(6)';
         $pk = $sqlite ? 'TEXT PRIMARY KEY' : 'CHAR(36) PRIMARY KEY';
@@ -30,7 +31,7 @@ final class Schema
         // ————— 9.2 هویت و دسترسی —————
         $stmts[] = "CREATE TABLE IF NOT EXISTS users (
             id {$pk}, mobile TEXT UNIQUE NOT NULL, email TEXT UNIQUE, password_hash TEXT,
-            account_type TEXT NOT NULL DEFAULT 'user' CHECK (account_type IN ('user','admin')),
+            account_type {$accountType} NOT NULL DEFAULT 'user' CHECK (account_type IN ('user','admin')),
             display_name TEXT, status TEXT NOT NULL DEFAULT 'pending',
             mobile_verified_at {$ts()}, email_verified_at {$ts()}, last_login_at {$ts()},
             failed_login_count INTEGER DEFAULT 0, locked_until {$ts()},
@@ -544,7 +545,7 @@ final class Schema
             $hasAccountType = (int)$check->fetchColumn() > 0;
         }
         if (!$hasAccountType) {
-            $pdo->exec("ALTER TABLE users ADD COLUMN account_type TEXT NOT NULL DEFAULT 'user'");
+            $pdo->exec("ALTER TABLE users ADD COLUMN account_type {$accountType} NOT NULL DEFAULT 'user'");
         }
     }
 }
