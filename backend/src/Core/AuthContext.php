@@ -16,11 +16,15 @@ final class AuthContext
 
     public static function resolve(Request $request): ?array
     {
+        $path = $request->path();
+        $expectedType = $path === '/api/v1/auth/logout'
+            ? null
+            : (str_starts_with($path, '/api/v1/admin/') ? 'admin' : 'user');
         $token = $request->bearerToken();
         if ($token === null) return null;
         $pdo = Database::pdo();
         $st = $pdo->prepare(
-            'SELECT u.id, u.mobile, u.display_name, u.status, u.email, u.mobile_verified_at,
+            'SELECT u.id, u.mobile, u.display_name, u.status, u.email, u.mobile_verified_at, u.account_type,
                     t.id AS token_id, t.expires_at, t.revoked_at, t.device_id
              FROM personal_access_tokens t
              JOIN users u ON u.id = t.user_id
@@ -29,6 +33,7 @@ final class AuthContext
         $st->execute([hash('sha256', $token), gmdate('c')]);
         $row = $st->fetch();
         if ($row === false || $row['status'] !== 'active') return null;
+        if ($expectedType !== null && $row['account_type'] !== $expectedType) return null;
 
         self::$currentUser = [
             'id' => $row['id'],
@@ -36,6 +41,7 @@ final class AuthContext
             'display_name' => $row['display_name'],
             'email' => $row['email'],
             'status' => $row['status'],
+            'account_type' => $row['account_type'],
             'mobile_verified_at' => $row['mobile_verified_at'],
             'token_id' => $row['token_id'],
             'device_id' => $row['device_id'],
