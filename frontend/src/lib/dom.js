@@ -63,8 +63,8 @@ export function icon(name, cls = 'size-4', alt) {
   }
   const el = document.createElement('span')
   el.className = cleanClass + ' inline-block shrink-0 icon-mask'
-  el.style.maskImage = \`url("/icons/\${name}.svg")\`
-  el.style.webkitMaskImage = \`url("/icons/\${name}.svg")\`
+  el.style.maskImage = `url("/icons/\${name}.svg")`
+  el.style.webkitMaskImage = `url("/icons/\${name}.svg")`
   if (alt) {
     el.setAttribute('role', 'img')
     el.setAttribute('aria-label', alt)
