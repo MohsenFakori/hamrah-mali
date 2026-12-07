@@ -38,6 +38,31 @@ final class RbacService
         return array_column($st->fetchAll(), 'code');
     }
 
+    /** مجوزهای مستقیم یک نقش برای جلوگیری از اعطای دسترسی فراتر از اختیار واگذارکننده */
+    public static function permissionsForRole(string $roleCode): array
+    {
+        $st = Database::pdo()->prepare(
+            'SELECT p.code FROM permissions p
+             JOIN role_permissions rp ON rp.permission_id = p.id
+             JOIN roles r ON r.id = rp.role_id
+             WHERE r.code = ? ORDER BY p.code'
+        );
+        $st->execute([$roleCode]);
+        return array_column($st->fetchAll(), 'code');
+    }
+
+    /** نقش‌های تخصیص‌یافته به یک حساب */
+    public static function rolesForUser(string $userId): array
+    {
+        $st = Database::pdo()->prepare(
+            'SELECT DISTINCT r.code, r.name, r.scope FROM roles r
+             JOIN user_roles ur ON ur.role_id = r.id
+             WHERE ur.user_id = ? ORDER BY r.code'
+        );
+        $st->execute([$userId]);
+        return $st->fetchAll();
+    }
+
     public static function seedRoles(): void
     {
         $pdo = Database::pdo();
@@ -90,12 +115,22 @@ final class RbacService
     public static function assignRole(string $userId, string $roleCode): void
     {
         $pdo = Database::pdo();
+        $userCheck = $pdo->prepare('SELECT id FROM users WHERE id = ? AND deleted_at IS NULL');
+        $userCheck->execute([$userId]);
+        if (!$userCheck->fetch()) throw new \InvalidArgumentException('user not found');
+
         $st = $pdo->prepare('SELECT id FROM roles WHERE code = ?');
         $st->execute([$roleCode]);
         $role = $st->fetch();
         if (!$role) throw new \InvalidArgumentException("role $roleCode not found");
-        $pdo->prepare('INSERT INTO user_roles (user_id, role_id, created_at) VALUES (?,?,?)')
-            ->execute([$userId, $role['id'], gmdate('c')]);
+
+        // تخصیص تکراری نقش باید بدون خطا و idempotent باشد.
+        $exists = $pdo->prepare('SELECT 1 FROM user_roles WHERE user_id = ? AND role_id = ?');
+        $exists->execute([$userId, $role['id']]);
+        if (!$exists->fetch()) {
+            $pdo->prepare('INSERT INTO user_roles (user_id, role_id, created_at) VALUES (?,?,?)')
+                ->execute([$userId, $role['id'], gmdate('c')]);
+        }
     }
 
     public static function listRoles(): array

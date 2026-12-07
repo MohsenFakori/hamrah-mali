@@ -29,7 +29,8 @@ async function request(method, path, body, opts = {}) {
   let data = null
   try { data = await res.json() } catch { /* پاسخ JSON معتبر نبود */ }
   if (!res.ok || (data && data.success === false)) {
-    const err = new Error(data?.error?.message || 'خطای نامشخص سرور')
+    const serverMessage = data?.error?.message || data?.message || data?.error_description
+    const err = new Error(serverMessage || 'خطای نامشخص سرور')
     err.code = data?.error?.code
     err.details = data?.error?.details
     err.status = res.status

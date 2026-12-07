@@ -1,7 +1,7 @@
 // app/pages_misc.js — گزارش‌ها/یادگیری/یادداشت/اعلان/جست‌وجو/تنظیمات/تعارض/sync/بیشتر
 import { h, icon } from '../lib/dom.js'
 import { route, navigate } from './router.js'
-import { api, getToken } from '../lib/api.js'
+import { api, getToken, clearToken } from '../lib/api.js'
 import { money, pct, faDigits, periodLabel, tomanToRial, formatAmountInput, dateLabel, timeLabel } from '../lib/fmt.js'
 import { card, statTile, badge, button, emptyState, alertBox, loadingRow, toast, field, input, select, modal } from '../components/ui.js'
 import { page, requireAuth, renderLoading, errorPage } from './pages.js'
@@ -141,6 +141,9 @@ function renderLesson(lesson) {
   const p = page()
   p.innerHTML = ''
   const l = lesson.lesson
+  if (!lesson.locked && (!lesson.progress || lesson.progress.status === 'not_started')) {
+    api.post(`/learning/lessons/${l.id}/progress`, { status: 'in_progress' }).catch(() => {})
+  }
   p.append(h('div', { class: 'space-y-4' },
     card(l.title, h('div', { class: 'space-y-3' },
       lesson.locked ? alertBox('warning', 'برای باز شدن این درس، درس‌های پیش‌نیاز را کامل کنید.') : null,
@@ -358,7 +361,7 @@ function faOpLabel(op) {
 }
 
 // ————— بیشتر / تنظیمات —————
-route('#/more', () => {
+route('#/more', async () => {
   if (!requireAuth()) return
   const p = page()
   p.innerHTML = ''
@@ -369,6 +372,11 @@ route('#/more', () => {
     ['#notifications', 'اعلان‌ها', 'bell'], ['#sync', 'وضعیت همگام‌سازی', 'refresh-cw'], ['#support', 'پشتیبانی و بازخورد', 'life-buoy'],
     ['#settings', 'تنظیمات', 'settings'],
   ]
+  const access = await api.get('/me/permissions').catch(() => null)
+  if (access?.is_admin) {
+    const roleLabel = (access.roles || []).filter(role => role.code !== 'user').map(role => role.name).join('، ')
+    links.push(['#/admin', roleLabel ? 'پنل مدیریت · ' + roleLabel : 'ورود به پنل مدیریت', 'shield-check'])
+  }
   p.append(card('همه بخش‌ها', h('div', { class: 'grid grid-cols-2 gap-2 sm:grid-cols-3' },
     ...links.map(([href, label, ic]) => h('a', { href, class: 'flex items-center gap-2 rounded-xl glass-lite p-3 text-[11px] hover:bg-white/5' },
       icon(ic, 'size-4 text-brand'), label)),
@@ -416,9 +424,11 @@ route('#/settings', async () => {
     )),
     card('خروج از حساب', h('button', { class: 'h-10 w-full rounded-xl border border-danger/40 text-xs text-danger hover:bg-danger/10', onclick: async () => {
       await api.post('/auth/logout').catch(() => {})
-      localStorage.clear()
+      clearToken()
+      localStorage.removeItem('hm_token')
+      localStorage.removeItem('hm_device')
+      localStorage.removeItem('hm_user')
       location.hash = '#/auth/login'
-      location.reload()
     } }, 'خروج در این دستگاه')),
   ))
 })

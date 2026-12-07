@@ -1,16 +1,49 @@
 // app/pages_admin.js — پنل مدیریت کامل (فاز ۱۳/۱۴) با همان زبان طراحی UI Kit
 import { h, icon } from '../lib/dom.js'
 import { route, navigate } from './router.js'
-import { api } from '../lib/api.js'
+import { api, setToken } from '../lib/api.js'
+import { mountAdminShell } from './admin-shell.js'
 import { faDigits, dateLabel, tomanToRial, formatAmountInput, money } from '../lib/fmt.js'
 import { card, statTile, badge, button, emptyState, alertBox, loadingRow, toast, field, input, select, tableScroll } from '../components/ui.js'
 
 const page = () => document.getElementById('page')
+let currentAccess = null
 
-function requireAdmin() {
+async function requireAdmin() {
   const token = localStorage.getItem('hm_token')
-  if (!token) { navigate('#/auth/login'); return false }
-  return true
+  if (!token) { navigate('#/admin/login'); return false }
+  try {
+    const access = await api.get('/me/permissions')
+    if (!access.is_admin) { navigate('#/admin/login'); return false }
+    currentAccess = access
+    if (location.hash === '#/admin' && !access.permissions.includes('admin.dashboard.view')) {
+      const firstAllowed = [
+        ['admin.users.manage', '#/admin/users'],
+        ['admin.roles.manage', '#/admin/roles'],
+        ['admin.plans.manage', '#/admin/plans'],
+        ['admin.settings.manage', '#/admin/flags'],
+        ['admin.content.manage', '#/admin/contents'],
+        ['admin.pyramid.manage', '#/admin/pyramid'],
+        ['admin.notifications.manage', '#/admin/notifications'],
+        ['admin.support.manage', '#/admin/support'],
+        ['admin.reports.view', '#/admin/reports'],
+        ['admin.audit.view', '#/admin/audit'],
+      ].find(([permission]) => access.permissions.includes(permission))
+      navigate(firstAllowed ? firstAllowed[1] : '#/home')
+      return false
+    }
+    // مسیر مدیریت باید پیش از دسترسی route handler به #page، پوسته را بسازد.
+    adminShell(loadingRow())
+    return true
+  } catch (error) {
+    if (error.status === 401) {
+      localStorage.removeItem('hm_token')
+      localStorage.removeItem('hm_user')
+      setToken(null)
+    }
+    navigate('#/admin/login')
+    return false
+  }
 }
 
 const ADMIN_NAV = [
@@ -29,28 +62,76 @@ const ADMIN_NAV = [
 ]
 
 function adminShell(content) {
-  const p = page()
-  p.innerHTML = ''
-  p.append(h('div', { class: 'grid gap-4 lg:grid-cols-[220px_1fr]' },
-    h('aside', { class: 'lg:sticky lg:top-20 self-start' },
-      h('div', { class: 'glass rounded-2xl p-3' },
-        h('a', { href: '#/home', class: 'mb-2 flex items-center gap-2 rounded-xl px-3 py-2 text-[10px] text-muted hover:bg-white/5' }, icon('arrow-right', 'size-3'), 'بازگشت به اپ کاربر'),
-        h('div', { class: 'space-y-1' },
-          ...ADMIN_NAV.map(([href, label, ic]) => h('a', {
-            href,
-            class: 'flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] text-muted hover:bg-white/5 hover:text-white' + (location.hash === href ? ' tab-active' : ''),
-          }, icon(ic, 'size-4'), label),
-        ),
-      ),
-    ),
-    ),
-    h('div', { class: 'min-w-0 space-y-4' }, content),
-  ))
+  mountAdminShell(content, currentAccess)
 }
+
+// ————— ورود مستقل محیط مدیریت با همان حساب و نشست مشترک —————
+route('#/admin/login', () => {
+  document.body.classList.add('admin-mode')
+  document.body.classList.remove('auth-mode')
+  const root = document.getElementById('app')
+  root.innerHTML = ''
+  const box = h('section', { class: 'mx-auto my-16 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm' },
+    h('div', { class: 'mb-6 flex items-center gap-3' },
+      h('span', { class: 'grid size-11 place-items-center rounded-xl bg-blue-700 text-white' }, icon('landmark', 'size-5')),
+      h('div', {}, h('h1', { class: 'text-base font-black text-slate-900' }, 'ورود به مدیریت'), h('p', { class: 'mt-1 text-xs text-slate-500' }, 'با حساب همراه مالی خود وارد شوید.')),
+    ),
+    h('div', { id: 'admin-login-message', class: 'mb-4 hidden rounded-lg bg-amber-50 p-3 text-xs text-amber-800' }),
+    h('form', { id: 'admin-authbox', class: 'space-y-3' },
+      h('label', { class: 'block text-xs font-medium text-slate-700' }, 'شماره موبایل', h('input', { name: 'mobile', type: 'tel', autocomplete: 'username', required: true, class: 'mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900' })),
+      h('label', { class: 'block text-xs font-medium text-slate-700' }, 'رمز عبور', h('input', { name: 'password', type: 'password', autocomplete: 'current-password', required: true, class: 'mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900' })),
+      h('button', { type: 'submit', class: 'h-11 w-full rounded-lg bg-blue-700 text-sm font-bold text-white hover:bg-blue-800' }, 'ورود به پنل مدیریت'),
+    ),
+    h('a', { href: '#/auth/login', class: 'mt-4 block text-center text-xs text-slate-500 hover:text-blue-700' }, 'بازگشت به ورود کاربران'),
+  )
+  root.append(h('main', { class: 'min-h-screen bg-slate-50 px-4 py-8' }, box))
+
+  const message = box.querySelector('#admin-login-message')
+  const showMessage = (text) => { message.textContent = text; message.classList.remove('hidden') }
+  const token = localStorage.getItem('hm_token')
+  if (token) {
+    api.get('/me/permissions').then((access) => {
+      if (access.is_admin) navigate('#/admin')
+      else showMessage('این حساب دسترسی مدیریتی ندارد. برای ورود با حساب دیگری، اطلاعات زیر را وارد کنید.')
+    }).catch(() => { /* ورود دستی در ادامه در دسترس است */ })
+  }
+  box.querySelector('form').addEventListener('submit', async (event) => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const data = new FormData(form)
+    const mobileRaw = String(data.get('mobile') || '').replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/\D/g, '')
+    const mobile = mobileRaw.startsWith('98') ? '0' + mobileRaw.slice(2) : mobileRaw
+    const password = String(data.get('password') || '')
+    const submit = form.querySelector('button[type="submit"]')
+    submit.disabled = true
+    submit.textContent = 'در حال بررسی…'
+    try {
+      const session = await api.post('/auth/login', { mobile, password })
+      setToken(session.token)
+      localStorage.setItem('hm_token', session.token)
+      localStorage.setItem('hm_device', session.device_id)
+      localStorage.setItem('hm_user', JSON.stringify(session.user))
+      const access = await api.get('/me/permissions')
+      if (!access.is_admin) {
+        setToken(null)
+        localStorage.removeItem('hm_token')
+        localStorage.removeItem('hm_device')
+        localStorage.removeItem('hm_user')
+        throw new Error('این حساب مجوز ورود به محیط مدیریت را ندارد.')
+      }
+      navigate('#/admin')
+    } catch (error) {
+      showMessage(error.message || 'ورود ناموفق بود.')
+    } finally {
+      submit.disabled = false
+      submit.textContent = 'ورود به پنل مدیریت'
+    }
+  })
+})
 
 // ————— داشبورد مدیریت —————
 route('#/admin', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   const p = page()
   p.innerHTML = ''
   p.append(loadingRow())
@@ -73,7 +154,7 @@ route('#/admin', async () => {
 
 // ————— کاربران —————
 route('#/admin/users', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   const qEl = input({ placeholder: 'جست‌وجو موبایل/نام…', class: 'mt-2 h-10 w-full rounded-xl border border-line bg-panel px-3 text-xs' })
@@ -117,7 +198,7 @@ function statusBadge(s) {
 
 // ————— نقش‌ها —————
 route('#/admin/roles', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -139,7 +220,7 @@ route('#/admin/roles', async () => {
 
 // ————— پلن‌ها —————
 route('#/admin/plans', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -162,7 +243,7 @@ route('#/admin/plans', async () => {
 
 // ————— Feature Flags —————
 route('#/admin/flags', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -195,7 +276,7 @@ route('#/admin/flags', async () => {
 
 // ————— CMS —————
 route('#/admin/contents', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -215,7 +296,7 @@ route('#/admin/contents', async () => {
 
 // ————— قواعد هرم —————
 route('#/admin/pyramid', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -247,7 +328,7 @@ route('#/admin/pyramid', async () => {
 
 // ————— نرخ ارز —————
 route('#/admin/rates', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -270,7 +351,7 @@ route('#/admin/rates', async () => {
 
 // ————— اعلان هدفمند —————
 route('#/admin/notifications', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -292,7 +373,7 @@ route('#/admin/notifications', async () => {
 
 // ————— پشتیبانی/بازخورد —————
 route('#/admin/support', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -331,7 +412,7 @@ route('#/admin/support', async () => {
 
 // ————— گزارش مدیریتی —————
 route('#/admin/reports', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -360,7 +441,7 @@ route('#/admin/reports', async () => {
 
 // ————— Audit —————
 route('#/admin/audit', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {

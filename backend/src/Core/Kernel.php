@@ -70,7 +70,7 @@ final class Kernel
         if ($e instanceof HttpException) {
             $payload = ['message' => $e->publicMessage(), 'code' => $e->errorCode()];
             if ($e->details()) $payload['details'] = $e->details();
-            return Response::json($payload, $e->status());
+            return Response::error($e->errorCode(), $e->publicMessage(), $e->status(), $e->details() ?: null);
         }
 
         // عدم افشای stack trace در production — PRD 10.1
