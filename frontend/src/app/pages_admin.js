@@ -65,7 +65,7 @@ function adminAuthPage(register = false) {
         h('div', { class: 'mt-4 space-y-3' },
           field('شماره موبایل', mobileEl),
           register ? field('نام نمایشی', nameEl) : null,
-          field('رمز عبور', passwordEl),
+          field(register ? 'رمز عبور (حداقل ۱۲ نویسه)' : 'رمز عبور', passwordEl),
           register ? field('کد دعوت', inviteEl) : null,
           button(register ? 'ایجاد حساب مدیر' : 'ورود به پنل مدیریت', { onclick: submit }),
           h('p', { class: 'text-center text-[11px] text-muted' },
