@@ -8,6 +8,7 @@ use HamrahMali\Core\AuthContext;
 use HamrahMali\Core\HttpException;
 use HamrahMali\Core\Request;
 use HamrahMali\Core\Response;
+use HamrahMali\Core\RateLimiter;
 use HamrahMali\Core\Validator;
 
 /** مسیرهای احراز هویت — /api/v1/auth/* */
@@ -22,7 +23,7 @@ return function (\HamrahMali\Core\Router $router): void {
                 ->mobile($req->input('mobile'))
                 ->password($req->input('password'));
             $v->throwIfInvalid();
-            $inviteLimiter = new \\HamrahMali\\Core\\RateLimiter(5, 60, 900);
+            $inviteLimiter = new RateLimiter(5, 60, 900);
             $inviteLimiter->check('admin-register:' . $req->ip());
             return Response::success(AuthService::registerAdmin(
                 $req->input('mobile'),
@@ -35,7 +36,7 @@ return function (\HamrahMali\Core\Router $router): void {
         $r->post('/admin/login', function (Request $req): Response {
             $v = (new Validator())->required($req->body(), ['mobile', 'password'])->mobile($req->input('mobile'));
             $v->throwIfInvalid();
-            $limiter = new \\HamrahMali\\Core\\RateLimiter(5, 60, 900);
+            $limiter = new RateLimiter(5, 60, 900);
             $key = 'admin-login:' . $req->input('mobile') . ':' . $req->ip();
             $limiter->check($key);
             $result = AuthService::loginWithPassword($req->input('mobile'), $req->input('password'), 'admin');
