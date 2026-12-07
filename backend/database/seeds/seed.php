@@ -131,7 +131,10 @@ echo "notification templates seeded\n";
 
 // ۱۰) مدیر اولیه — فرایند امن (PRD فاز ۱۹-۵)
 $adminMobile = $_ENV['ADMIN_MOBILE'] ?? '09120000000';
-$adminPassword = $_ENV['ADMIN_PASSWORD'] ?? 'Admin@12345';
+$adminPassword = $_ENV['ADMIN_PASSWORD'] ?? getenv('ADMIN_PASSWORD') ?: '';
+if (strlen($adminPassword) < 12) {
+    throw new RuntimeException('برای ساخت مدیر اولیه، ADMIN_PASSWORD با حداقل ۱۲ نویسه را در backend/.env تنظیم کنید.');
+}
 $st = $pdo->prepare('SELECT id FROM users WHERE mobile=?');
 $st->execute([$adminMobile]);
 $adminRow = $st->fetch();
