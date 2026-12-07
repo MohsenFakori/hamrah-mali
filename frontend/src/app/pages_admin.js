@@ -18,6 +18,14 @@ function saveAdminSession(data) {
   setToken(data.token)
   localStorage.setItem('hm_admin_token', data.token)
   localStorage.setItem('hm_admin_user', JSON.stringify(data.user || {}))
+  localStorage.setItem('hm_admin_permissions', JSON.stringify(data.permissions || []))
+}
+
+function normalizeAdminMobile(value) {
+  const digits = String(value || '')
+    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/\\D/g, '')
+  return digits.startsWith('98') ? '0' + digits.slice(2) : digits
 }
 
 function adminAuthPage(register = false) {
@@ -80,6 +88,7 @@ async function logoutAdmin() {
   setToken(null)
   localStorage.removeItem('hm_admin_token')
   localStorage.removeItem('hm_admin_user')
+  localStorage.removeItem('hm_admin_permissions')
   navigate('#/admin/login')
 }
 
@@ -119,7 +128,7 @@ function adminShell(content) {
       h('aside', { class: 'admin-sidebar rounded-2xl border bg-white p-3 shadow-sm' },
         h('p', { class: 'mb-2 px-3 text-[10px] font-bold text-muted' }, 'مدیریت سامانه'),
         h('nav', { class: 'admin-nav flex gap-1 overflow-x-auto lg:flex-col' },
-          ...ADMIN_NAV.map(([href, label, ic]) => h('a', {
+          ...ADMIN_NAV.filter(([href]) => href !== '#/admin/roles' || JSON.parse(localStorage.getItem('hm_admin_permissions') || '[]').includes('admin.roles.manage')).map(([href, label, ic]) => h('a', {
             href,
             class: 'flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-[11px] text-muted hover:bg-blue-50 hover:text-blue-700' + (location.hash === href ? ' tab-active' : ''),
           }, icon(ic, 'size-4'), label)),
