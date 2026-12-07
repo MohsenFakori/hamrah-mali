@@ -34,9 +34,10 @@ route('#/auth/login', () => {
   p.append(authLayout('ورود به حساب', 'با شماره موبایل و رمز عبور وارد شوید.', [
     field('شماره موبایل', input({ type: 'tel', inputmode: 'tel', placeholder: '۰۹…' })),
     field('رمز عبور', input({ type: 'password' })),
-    h('div', { class: 'mt-2 flex items-center justify-between text-[10px] text-muted' },
+    h('div', { class: 'mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted' },
       h('a', { href: '#/auth/recover', class: 'hover:text-white' }, 'فراموشی رمز؟'),
       h('a', { href: '#/auth/register', class: 'hover:text-white' }, 'ثبت‌نام'),
+      h('a', { href: '#/admin/login', class: 'font-bold text-brand hover:underline' }, 'ورود مدیران'),
     ),
     h('button', { class: 'mt-5 h-11 w-full rounded-xl gradient-brand text-sm font-bold', onclick: doLogin }, 'ورود'),
     h('button', { class: 'mt-2 h-11 w-full rounded-xl border border-line text-xs text-muted hover:bg-white/5', onclick: doOtpLogin }, 'ورود با کد یک‌بارمصرف'),
