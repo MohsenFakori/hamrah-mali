@@ -22,8 +22,8 @@ final class AdminService
     public static function dashboard(): array
     {
         $pdo = Database::pdo();
-        $users = (int)$pdo->query('SELECT COUNT(*) c FROM users WHERE deleted_at IS NULL')->fetch()['c'];
-        $activeSubs = (int)$pdo->query("SELECT COUNT(*) c FROM subscriptions WHERE status='active'")->fetch()['c'];
+        $users = (int)$pdo->query('SELECT COUNT(*) c FROM users WHERE deleted_at IS NULL AND account_type='user'')->fetch()['c'];
+        $activeSubs = (int)$pdo->query("SELECT COUNT(*) c FROM subscriptions s JOIN users u ON u.id=s.user_id WHERE s.status='active' AND u.account_type='user'")->fetch()['c'];
         $supportNew = (int)$pdo->query("SELECT COUNT(*) c FROM support_requests WHERE status='new'")->fetch()['c'];
         $feedbackNew = (int)$pdo->query("SELECT COUNT(*) c FROM feedback_entries WHERE status='new'")->fetch()['c'];
         $contents = (int)$pdo->query("SELECT COUNT(*) c FROM content_items WHERE status='published'")->fetch()['c'];
@@ -42,7 +42,7 @@ final class AdminService
     public static function listUsers(int $page = 1, int $perPage = 20, ?string $q = null): array
     {
         $pdo = Database::pdo();
-        $where = 'deleted_at IS NULL';
+        $where = "deleted_at IS NULL AND account_type='user'";
         $params = [];
         if ($q) {
             $where .= ' AND (mobile LIKE ? OR display_name LIKE ?)';
@@ -62,13 +62,13 @@ final class AdminService
         }
         $pdo = Database::pdo();
         $before = self::userBrief($userId);
-        $pdo->prepare('UPDATE users SET status=?, updated_at=? WHERE id=?')->execute([$status, gmdate('c'), $userId]);
+        $pdo->prepare('UPDATE users SET status=?, updated_at=? WHERE id=? AND account_type='user'')->execute([$status, gmdate('c'), $userId]);
         Audit::log($adminId, 'admin.user_status_changed', 'user', $userId, ['status' => $before['status'] ?? null], ['status' => $status]);
     }
 
     private static function userBrief(string $userId): array
     {
-        $st = Database::pdo()->prepare('SELECT id, status FROM users WHERE id=?');
+        $st = Database::pdo()->prepare('SELECT id, status FROM users WHERE id=? AND account_type='user'');
         $st->execute([$userId]);
         return $st->fetch() ?: [];
     }
@@ -239,7 +239,7 @@ final class AdminService
         $pdo = Database::pdo();
         $target = $input['target'] ?? 'all';
         $params = [];
-        $sql = 'SELECT id FROM users WHERE deleted_at IS NULL';
+        $sql = 'SELECT id FROM users WHERE deleted_at IS NULL AND account_type='user'';
         if ($target === 'inactive_30d') {
             $sql .= ' AND (last_login_at IS NULL OR last_login_at < ?)';
             $params[] = gmdate('c', time() - 30 * 86400);
@@ -317,7 +317,7 @@ final class AdminService
     {
         $pdo = Database::pdo();
         $byMonth = $pdo->query(
-            "SELECT substr(created_at,1,7) ym, COUNT(*) new_users FROM users WHERE created_at IS NOT NULL GROUP BY ym ORDER BY ym DESC LIMIT 12"
+            "SELECT substr(created_at,1,7) ym, COUNT(*) new_users FROM users WHERE account_type='user' AND created_at IS NOT NULL GROUP BY ym ORDER BY ym DESC LIMIT 12"
         )->fetchAll();
         $assessments = $pdo->query(
             'SELECT l.name, COUNT(*) c FROM pyramid_assessments a JOIN pyramid_levels l ON l.id = a.current_level_id GROUP BY l.name'
