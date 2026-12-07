@@ -160,70 +160,147 @@ route('#/home', async () => {
   try {
     const snap = await api.get('/finance/snapshot')
     const pyr = await api.get('/pyramid/current').catch(() => null)
-    renderHome(snap, pyr?.assessment || null)
+    const learningPaths = await api.get('/learning/paths').catch(() => [])
+    renderHome(snap, pyr?.assessment || null, learningPaths)
   } catch (e) { errorPage(e.message, () => route('#/home')) }
 })
 
-function renderHome(snap, assessment) {
+function renderHome(snap, assessment, learningPaths = []) {
   const p = page()
   p.innerHTML = ''
   const cf = snap.cashflow
   const ef = snap.emergency_fund
   const nw = snap.net_worth
+  const lessons = (learningPaths || []).flatMap((path) =>
+    (path.modules || []).flatMap((module) => module.lessons || []),
+  )
+  const hasStartedLearning = lessons.some((lesson) => lesson.progress_status && lesson.progress_status !== 'not_started')
+  const showLearningPrompt = lessons.length > 0 && !hasStartedLearning
 
-  p.append(h('div', { class: 'grid gap-4 xl:grid-cols-[1.35fr_.85fr]' },
-    h('div', { class: 'space-y-4' },
-      card(null,
-        h('div', { class: 'flex flex-wrap items-center justify-between gap-3' },
-          h('div', {},
-            h('p', { class: 'text-xs text-muted' }, 'ارزش خالص (تخمینی)'),
-            h('div', { class: 'mt-2 flex items-baseline gap-2' },
-              h('strong', { class: 'text-2xl font-black tracking-tight sm:text-3xl' }, money(nw.net_worth)),
-            ),
-            h('p', { class: 'mt-1 text-[10px] text-muted' }, 'حساب‌ها + دارایی‌ها − بدهی‌ها · مبالغ به تومان'),
-          ),
-          h('a', { href: '#/status', class: 'rounded-xl border border-line px-3 py-2 text-[10px] text-muted hover:bg-white/5' }, 'جزئیات'),
-        ),
-        h('div', { class: 'mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4' },
-          statTile('درآمد ماه جاری', money(cf.income)),
-          statTile('هزینه ماه جاری', money(cf.expense)),
-          statTile('نرخ پس‌انداز', pct(cf.savings_rate !== null ? Math.round(cf.savings_rate * 10000) : null)),
-          statTile('بدهی جاری', money(nw.liabilities_total)),
-        ),
+  const metric = (label, value, iconName, color, surface) => h('div', {
+    class: 'rounded-xl glass-lite p-3 sm:p-4',
+  },
+    h('div', { class: 'flex items-center gap-2' },
+      h('span', { class: 'grid size-8 place-items-center rounded-lg ' + surface },
+        icon(iconName, 'size-4 ' + color),
       ),
-      card('ضربه‌گیر اقتصادی',
-        h('div', { class: 'flex items-center justify-between' },
-          h('span', { class: 'text-xs text-muted' }, 'پوشش هزینه ضروری'),
-          badge(statusLabel(ef.status), statusTone(ef.status)),
+      h('span', { class: 'text-[10px] leading-5 text-muted' }, label),
+    ),
+    h('b', { class: 'mt-3 block break-words text-sm font-bold sm:text-base' }, value),
+  )
+
+  p.append(h('div', { class: 'space-y-5' },
+    h('section', { class: 'relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-brand/20 via-card to-card p-5 sm:p-7' },
+      h('div', { class: 'pointer-events-none absolute -left-16 -top-20 size-56 rounded-full bg-cta/10 blur-3xl' }),
+      h('div', { class: 'relative flex flex-wrap items-center justify-between gap-4' },
+        h('div', { class: 'max-w-2xl' },
+          h('p', { class: 'text-[10px] font-bold tracking-widest text-brand' }, 'همراه مالی · مسیر رشد شما'),
+          h('h1', { class: 'mt-2 text-2xl font-black leading-relaxed sm:text-3xl' }, 'از آگاهی مالی تا ', h('span', { class: 'gradient-text' }, 'آزادی مالی')),
+          h('p', { class: 'mt-2 text-xs leading-7 text-muted sm:text-sm' }, 'هر تصمیم آگاهانه، یک گام به‌سوی آینده‌ای امن‌تر. وضعیت مالی‌تان را بشناسید و قدم بعدی را آگاهانه انتخاب کنید.'),
         ),
-        h('b', { class: 'mt-3 block text-xl' }, months(ef.months_covered_x100)),
-        progressBar(ef.ratio_to_minimum_x100 || 0, 'bg-warning'),
-        h('p', { class: 'mt-2 text-[10px] text-muted' }, 'هدف حداقل: پوشش ۳ ماه · هدف مطلوب: ۶ ماه هزینه ضروری'),
-        h('a', { href: '#/emergency-fund', class: 'mt-3 inline-block text-[10px] text-brand' }, 'مشاهده جزئیات و گام‌های بعدی ←'),
+        h('span', { class: 'grid size-14 shrink-0 place-items-center rounded-2xl gradient-brand shadow-lg shadow-brand/20 sm:size-16' },
+          icon('landmark', 'size-8'),
+        ),
       ),
     ),
-    h('div', { class: 'space-y-4' },
-      // هرم + جایگاه
-      card('هرم رشد مالی',
-        h('div', { class: 'flex items-start justify-between' },
-          h('div', {},
-            h('p', { class: 'text-[10px] text-muted' }, 'جایگاه فعلی شما'),
-            assessment?.level_name ? h('h4', { class: 'mt-1 text-sm font-bold' }, assessment.level_name)
-              : h('h4', { class: 'mt-1 text-sm font-bold text-warning' }, 'اطلاعات کافی نیست'),
+
+    h('div', { class: 'grid gap-4 xl:grid-cols-[1.35fr_.85fr]' },
+      h('div', { class: 'space-y-4' },
+        h('section', { class: 'glass rounded-2xl p-5 sm:p-6' },
+          h('div', { class: 'flex flex-wrap items-center justify-between gap-3' },
+            h('div', { class: 'flex items-center gap-3' },
+              h('span', { class: 'grid size-11 place-items-center rounded-xl bg-brand/10 text-brand' }, icon('wallet', 'size-6 text-brand')),
+              h('div', {},
+                h('p', { class: 'text-xs text-muted' }, 'دارایی خالص تخمینی'),
+                h('div', { class: 'mt-1 flex flex-wrap items-baseline gap-2' },
+                  h('strong', { class: 'text-2xl font-black tracking-tight sm:text-3xl' }, money(nw.net_worth)),
+                  h('span', { class: 'text-[10px] text-muted' }, 'تومان'),
+                ),
+              ),
+            ),
+            h('a', { href: '#/status', class: 'rounded-xl border border-line px-3 py-2 text-[10px] text-muted hover:bg-white/5' }, 'جزئیات وضعیت'),
           ),
-          assessment ? badge('سطح ' + faDigits(assessment.level_order || '؟') + ' از ۷') : null,
+          h('div', { class: 'mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4' },
+            metric('درآمد ماه جاری', money(cf.income), 'wallet', 'text-brand', 'bg-brand/10'),
+            metric('هزینه ماه جاری', money(cf.expense), 'receipt', 'text-cta', 'bg-cta/10'),
+            metric('نرخ پس‌انداز', pct(cf.savings_rate !== null ? Math.round(cf.savings_rate * 10000) : null), 'piggy-bank', 'text-success', 'bg-success/10'),
+            metric('بدهی جاری', money(nw.liabilities_total), 'landmark', 'text-violet', 'bg-violet/10'),
+          ),
         ),
-        h('div', { class: 'mt-3' }, pyramidSvg({ currentOrder: assessment?.level_order || 0, onSelect: () => navigate('#/status') })),
-        assessment ? h('p', { class: 'mt-2 text-[10px] leading-5 text-muted' }, assessment.explanation || '')
-          : h('p', { class: 'mt-2 text-[10px] leading-5 text-muted' }, 'با ثبت درآمد، هزینه و بدهی، سطح شما قابل تعیین می‌شود.'),
-        h('a', { href: '#/status', class: 'mt-3 inline-block text-[10px] text-brand' }, 'مشاهده معیارها ←'),
+
+        h('section', { class: 'glass rounded-2xl p-5 sm:p-6' },
+          h('div', { class: 'flex items-center justify-between gap-3' },
+            h('div', { class: 'flex items-center gap-3' },
+              h('span', { class: 'grid size-10 place-items-center rounded-xl bg-warning/10 text-warning' }, icon('shield-check', 'size-5 text-warning')),
+              h('div', {},
+                h('h2', { class: 'text-sm font-bold' }, 'ضربه‌گیر اقتصادی'),
+                h('p', { class: 'mt-1 text-[10px] text-muted' }, 'میزان پوشش هزینه‌های ضروری'),
+              ),
+            ),
+            badge(statusLabel(ef.status), statusTone(ef.status)),
+          ),
+          h('div', { class: 'mt-4 flex flex-wrap items-end justify-between gap-2' },
+            h('b', { class: 'text-2xl font-black' }, months(ef.months_covered_x100)),
+            h('span', { class: 'text-[10px] text-muted' }, 'هدف مطلوب: ۶ ماه هزینه ضروری'),
+          ),
+          progressBar(ef.ratio_to_recommended_x100 || 0, 'bg-warning'),
+          h('p', { class: 'mt-2 text-[10px] leading-5 text-muted' }, 'هدف حداقل ۳ ماه و هدف پیشنهادی ۶ ماه هزینه ضروری است.'),
+          h('a', { href: '#/emergency-fund', class: 'mt-3 inline-flex items-center gap-1 text-[10px] text-brand hover:underline' }, 'مشاهده جزئیات و گام‌های بعدی ', icon('arrow-left', 'size-3 text-brand')),
+        ),
       ),
-      // اقدام بعدی
-      card('اقدام پیشنهادی بعدی', nextActionCard(snap), { action: badge('اولویت', 'cta') }),
+
+      h('div', { class: 'space-y-4' },
+        h('section', { class: 'glass rounded-2xl p-5 sm:p-6' },
+          h('div', { class: 'flex items-start justify-between gap-3' },
+            h('div', {},
+              h('p', { class: 'text-[10px] font-bold tracking-widest text-brand' }, 'YOUR FINANCIAL JOURNEY'),
+              h('h2', { class: 'mt-1 text-base font-bold sm:text-lg' }, 'هرم رشد مالی'),
+              h('p', { class: 'mt-1 text-[10px] leading-5 text-muted' }, 'هفت گام برای ساختن وضعیت مالی پایدارتر'),
+            ),
+            assessment
+              ? badge('سطح ' + faDigits(assessment.level_order || '؟') + ' از ۷', 'brand')
+              : badge('در انتظار ارزیابی', 'warning'),
+          ),
+          h('div', { class: 'mx-auto mt-4 w-full max-w-[390px] rounded-2xl bg-white/[.025] px-2 py-3 sm:px-4' },
+            pyramidSvg({ currentOrder: assessment?.level_order || 0, onSelect: () => navigate('#/status') }),
+          ),
+          assessment?.level_name
+            ? h('div', { class: 'mt-3 rounded-xl border border-success/20 bg-success/5 p-3' },
+                h('span', { class: 'text-[10px] text-success' }, 'جایگاه فعلی شما'),
+                h('h3', { class: 'mt-1 text-base font-bold' }, assessment.level_name),
+                h('p', { class: 'mt-1 text-[10px] leading-5 text-muted' }, assessment.explanation || 'جایگاه شما بر اساس داده‌های ثبت‌شده ارزیابی شده است.'),
+              )
+            : h('div', { class: 'mt-3 rounded-xl border border-warning/20 bg-warning/5 p-3' },
+                h('span', { class: 'text-[10px] font-bold text-warning' }, 'جایگاه شما هنوز مشخص نشده است'),
+                h('p', { class: 'mt-1 text-[10px] leading-6 text-muted' }, 'هرم مسیر رشد مالی را از بی‌درآمدی تا آزادی مالی نشان می‌دهد. با تکمیل اطلاعات درآمد، هزینه و بدهی، جایگاه شما بر اساس معیارهای واقعی ارزیابی می‌شود؛ هیچ سطحی به‌صورت پیش‌فرض به شما نسبت داده نمی‌شود.'),
+              ),
+          h('a', { href: '#/status', class: 'mt-3 inline-flex items-center gap-1 text-[10px] text-brand hover:underline' }, 'مشاهده معیارهای هرم ', icon('arrow-left', 'size-3 text-brand')),
+        ),
+
+        h('section', { class: 'glass rounded-2xl p-5' },
+          h('div', { class: 'flex items-center justify-between gap-3' },
+            h('h2', { class: 'text-sm font-bold' }, 'اقدام پیشنهادی بعدی'),
+            badge('اولویت', 'cta'),
+          ),
+          h('div', { class: 'mt-4' }, nextActionCard(snap)),
+        ),
+
+        showLearningPrompt
+          ? h('section', { class: 'rounded-2xl border border-violet/20 bg-violet/10 p-4 sm:p-5' },
+              h('div', { class: 'flex items-start gap-3' },
+                h('span', { class: 'grid size-10 shrink-0 place-items-center rounded-xl bg-violet/15 text-violet' }, icon('graduation-cap', 'size-5 text-violet')),
+                h('div', { class: 'min-w-0' },
+                  h('h2', { class: 'text-xs font-bold text-violet' }, 'مسیر یادگیری همراه مالی'),
+                  h('p', { class: 'mt-1 text-[10px] leading-6 text-muted' }, 'هنوز آموزش‌ها را شروع نکرده‌اید؟ با دیدن درس‌های همراه مالی، قدم‌به‌قدم دانش لازم برای تصمیم‌های مالی آگاهانه را به دست آورید.'),
+                  h('a', { href: '#/learn', class: 'mt-3 inline-flex items-center gap-2 rounded-xl gradient-brand px-4 py-2.5 text-[10px] font-bold text-white' }, 'شروع یادگیری ', icon('arrow-left', 'size-3')),
+                ),
+              ),
+            )
+          : null,
+      ),
     ),
   ))
 }
-
 function statusLabel(s) {
   return { building: 'در حال ساخت', empty: 'شروع کنید', achieved_minimum: 'هدف حداقل ✓', achieved_recommended: 'هدف مطلوب ✓', insufficient_data: 'داده ناکافی' }[s] || s
 }
