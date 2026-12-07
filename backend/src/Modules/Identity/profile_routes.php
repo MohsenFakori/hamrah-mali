@@ -45,10 +45,15 @@ return function (\HamrahMali\Core\Router $router): void {
 
         $r->get('/permissions', function (Request $req): Response {
             AuthContext::resolve($req);
+            $userId = AuthContext::userId();
+            $permissions = \\HamrahMali\\Modules\\Access\\RbacService::permissionsForUser($userId);
+            $roles = \\HamrahMali\\Modules\\Access\\RbacService::rolesForUser($userId);
             return Response::success([
-                'permissions' => \HamrahMali\Modules\Access\RbacService::permissionsForUser(AuthContext::userId()),
-                'entitlements' => \HamrahMali\Modules\Entitlement\EntitlementService::effectiveForUser(AuthContext::userId()),
+                'permissions' => $permissions,
+                'roles' => $roles,
+                'is_admin' => count(array_filter($permissions, static fn(string $p): bool => str_starts_with($p, 'admin.'))) > 0,
+                'entitlements' => \\HamrahMali\\Modules\\Entitlement\\EntitlementService::effectiveForUser($userId),
             ]);
-        });
+        });;
     });
 };
