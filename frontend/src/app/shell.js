@@ -1,7 +1,7 @@
 // app/shell.js — پوسته اصلی کاربر: هدر + bottom nav (PRD 5.3) + وضعیت sync + offline banner
 import { h, icon } from '../lib/dom.js'
 import { currentStatus, onStatus } from '../data/store.js'
-import { clearToken } from '../lib/api.js'
+import { clearToken, getToken, api } from '../lib/api.js'
 import { navigate } from './router.js'
 import { toast } from '../components/ui.js'
 
@@ -17,6 +17,7 @@ const NAV = [
 
 export function mount(el) {
   mountEl = el
+  document.body.classList.remove('admin-mode')
   el.innerHTML = ''
   const app = h('div', { class: 'mx-auto max-w-[1440px] px-4 pb-24 sm:px-7' })
   let content = null
@@ -32,6 +33,7 @@ export function mount(el) {
       ),
       h('div', { class: 'flex items-center gap-2' },
         syncBadge(),
+        h('div', { id: 'workspace-switcher', class: 'hidden items-center gap-2' }),
         h('a', { href: '#/notifications', class: 'grid size-9 place-items-center rounded-xl glass hover:bg-white/10', 'aria-label': 'اعلان‌ها' }, icon('bell', 'size-4')),
         h('a', { href: '#/search', class: 'grid size-9 place-items-center rounded-xl glass hover:bg-white/10', 'aria-label': 'جست‌وجو' }, icon('search', 'size-4')),
         h('a', { href: '#/settings', class: 'grid size-9 place-items-center rounded-xl glass hover:bg-white/10', 'aria-label': 'بیشتر' }, icon('ellipsis', 'size-4')),
@@ -61,6 +63,7 @@ export function mount(el) {
 
   el.append(app)
   onStatus(() => updateSyncBadge())
+  loadWorkspaceAccess()
 }
 
 function navItem(n) {
@@ -95,7 +98,29 @@ function offlineBanner() {
   return el
 }
 
-export function page() { return contentEl || document.getElementById('page') }
+export function page() {
+  if (!contentEl || !contentEl.isConnected) {
+    if (mountEl) mount(mountEl)
+    else contentEl = document.getElementById('page')
+  }
+  return contentEl
+}
+
+async function loadWorkspaceAccess() {
+  if (!getToken()) return
+  try {
+    const access = await api.get('/me/permissions')
+    if (!access.is_admin) return
+    const switcher = document.getElementById('workspace-switcher')
+    if (!switcher) return
+    switcher.append(
+      h('span', { class: 'hidden rounded-full border border-blue-400/30 bg-blue-400/10 px-2 py-1 text-[9px] text-blue-200 sm:inline-flex' }, 'مدیر سامانه'),
+      h('a', { href: '#/admin', class: 'rounded-lg border border-blue-400/30 px-2.5 py-2 text-[10px] text-blue-200 hover:bg-blue-400/10' }, 'ورود به پنل مدیریت'),
+    )
+    switcher.classList.remove('hidden')
+    switcher.classList.add('flex')
+  } catch { /* حساب یا نشست معتبر نیست؛ APIهای محافظت‌شده تصمیم نهایی را می‌گیرند. */ }
+}
 
 export function logout() {
   clearToken()
