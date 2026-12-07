@@ -1,7 +1,7 @@
 // data/store.js — پایگاه داده محلی IndexedDB (PRD 8.4 / فاز ۴)
 // منبع تعامل فوری کاربر؛ سرور مرجع همگام‌سازی.
 const DB_NAME = 'hamrah-mali'
-const DB_VERSION = 1
+const DB_VERSION = 2
 
 // استورهای دامنه + استورهای زیرساخت sync (PRD فاز ۴)
 export const STORES = [
