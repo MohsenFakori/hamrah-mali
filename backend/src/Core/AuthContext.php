@@ -33,7 +33,9 @@ final class AuthContext
         $st->execute([hash('sha256', $token), gmdate('c')]);
         $row = $st->fetch();
         if ($row === false || $row['status'] !== 'active') return null;
-        if ($expectedType !== null && $row['account_type'] !== $expectedType) return null;
+        if ($expectedType !== null && $row['account_type'] !== $expectedType) {
+            throw HttpException::forbidden('این نشست متعلق به فضای دیگری از سامانه است.');
+        }
 
         self::$currentUser = [
             'id' => $row['id'],
