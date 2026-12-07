@@ -212,11 +212,17 @@ function renderLesson(lesson) {
   const session = lesson.session || CORE_SESSIONS[0]
   const relatedTools = session.tools || []
   const sample = lesson.sample || {}
-  const selectedLesson = (session.lessons || []).find(item => item.id === l.id)\n  const lessonTitle = selectedLesson?.displayTitle || l.title\n  const bodyText = l.body || l.summary || 'محتوای کامل این درس پس از بارگذاری متن اصلی منتشر می‌شود.'
+  const selectedLesson = (session.lessons || []).find(item => item.id === l.id)
+  const lessonTitle = selectedLesson?.displayTitle || l.title
+  const bodyText = l.body || l.summary || 'محتوای کامل این درس پس از بارگذاری متن اصلی منتشر می‌شود.'
   const body = h('div', { class: 'prose-learning text-sm leading-8 text-muted', html: bodyText.replace(/\n/g, '<br>') })
   const mediaItems = sample.media || []
   const fileItems = sample.files || []
-  const discussionHost = h('div', { class: 'space-y-3' }, loadingRow('در حال دریافت گفت‌وگوی این درس…'))\n  let demoDiscussion = [\n    { id: 'demo-q1', parent_id: null, author_name: 'کاربر نمونه', body: 'برای شروع ثبت وضعیت مالی، اگر بعضی از مبلغ‌ها دقیق نباشند چه کار کنیم؟', created_at: '2026-12-01T10:00:00Z' },\n    { id: 'demo-a1', parent_id: 'demo-q1', author_name: 'کاربر نمونه دیگر', body: 'می‌توانی ابتدا برآورد واقع‌بینانه ثبت کنی و بعد از دسترسی به اطلاعات دقیق‌تر آن را اصلاح کنی.', created_at: '2026-12-01T12:00:00Z' },\n  ]
+  const discussionHost = h('div', { class: 'space-y-3' }, loadingRow('در حال دریافت گفت‌وگوی این درس…'))
+  let demoDiscussion = [
+    { id: 'demo-q1', parent_id: null, author_name: 'کاربر نمونه', body: 'برای شروع ثبت وضعیت مالی، اگر بعضی از مبلغ‌ها دقیق نباشند چه کار کنیم؟', created_at: '2026-12-01T10:00:00Z' },
+    { id: 'demo-a1', parent_id: 'demo-q1', author_name: 'کاربر نمونه دیگر', body: 'می‌توانی ابتدا برآورد واقع‌بینانه ثبت کنی و بعد از دسترسی به اطلاعات دقیق‌تر آن را اصلاح کنی.', created_at: '2026-12-01T12:00:00Z' },
+  ]
   const renderDiscussion = (items) => {
     discussionHost.innerHTML = ''
     const questions = items.filter(item => !item.parent_id)
