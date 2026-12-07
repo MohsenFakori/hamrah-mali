@@ -54,3 +54,85 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(39, 132, 245
 /* حالت auth: ناوبری پنهان، صفحه وسط‌چین */
 body.auth-mode nav[aria-label="ناوبری اصلی"], body.auth-mode header { display: none !important; }
 body.auth-mode main#page { min-height: 80vh; display: flex; align-items: center; }
+
+
+/* محیط مستقل مدیریت: تم روشن، بدون هدر و ناوبری کاربری */
+body.admin-mode {
+  color: #172033;
+  background: #f3f6fb;
+}
+body.admin-mode #app > div {
+  width: 100%;
+  max-width: none !important;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 16px 24px 24px !important;
+}
+body.admin-mode #app > div > header,
+body.admin-mode nav[aria-label="ناوبری اصلی"] {
+  display: none !important;
+}
+body.admin-mode #page {
+  display: block;
+  min-height: 100vh;
+}
+body.admin-mode .admin-shell {
+  color: #172033;
+}
+body.admin-mode .admin-shell .glass,
+body.admin-mode .admin-shell .admin-sidebar,
+body.admin-mode .admin-shell .admin-header {
+  background: #fff !important;
+  border-color: #e4eaf2 !important;
+  color: #172033 !important;
+  box-shadow: 0 8px 28px rgba(20, 42, 75, .045);
+  backdrop-filter: none;
+}
+body.admin-mode .admin-shell .glass-lite {
+  background: #f8fafc !important;
+  border-color: #e7edf4 !important;
+}
+body.admin-mode .admin-shell .text-muted,
+body.admin-mode .admin-auth .text-muted {
+  color: #66758a !important;
+}
+body.admin-mode .admin-shell .text-white,
+body.admin-mode .admin-auth .text-white {
+  color: #172033 !important;
+}
+body.admin-mode .admin-shell .text-slate-100 {
+  color: #334155 !important;
+}
+body.admin-mode .admin-shell .border-line {
+  border-color: #e2e8f0 !important;
+}
+body.admin-mode .admin-shell .bg-panel {
+  background: #f8fafc !important;
+}
+body.admin-mode .admin-shell .tab-active {
+  background: #eaf2ff !important;
+  color: #1d4ed8 !important;
+  border-color: #bfdbfe !important;
+}
+body.admin-mode .admin-sidebar a:hover {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+}
+body.admin-mode .admin-auth-card {
+  background: #fff;
+  border-color: #e2e8f0;
+}
+body.admin-mode .admin-auth input {
+  color-scheme: light;
+  color: #172033 !important;
+  background: #fff !important;
+  border-color: #d7e0eb !important;
+}
+body.admin-mode .admin-auth input::placeholder {
+  color: #94a3b8 !important;
+}
+@media (max-width: 640px) {
+  body.admin-mode #app > div { padding: 10px 12px 20px !important; }
+  .admin-layout { grid-template-columns: minmax(0, 1fr); }
+  .admin-sidebar { overflow: hidden; }
+}
