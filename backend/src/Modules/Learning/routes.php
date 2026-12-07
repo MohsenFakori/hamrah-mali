@@ -16,7 +16,7 @@ return function (\HamrahMali\Core\Router $router): void {
 
         $r->get('/paths', function (Request $req) use ($auth): Response {
             $auth($req);
-            return Response::success(LearningService::publishedPaths());
+            return Response::success(LearningService::publishedPaths(AuthContext::userId()));
         });
 
         $r->get('/lessons/{id}', function (Request $req) use ($auth): Response {
