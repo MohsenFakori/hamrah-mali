@@ -36,26 +36,50 @@ export function mount(el) {
         h('div', { id: 'workspace-switcher', class: 'hidden items-center gap-2' }),
         h('a', { href: '#/notifications', class: 'grid size-9 place-items-center rounded-xl glass hover:bg-white/10', 'aria-label': 'اعلان‌ها' }, icon('bell', 'size-4')),
         h('a', { href: '#/search', class: 'grid size-9 place-items-center rounded-xl glass hover:bg-white/10', 'aria-label': 'جست‌وجو' }, icon('search', 'size-4')),
-        h('a', { href: '#/settings', class: 'grid size-9 place-items-center rounded-xl glass hover:bg-white/10', 'aria-label': 'بیشتر' }, icon('ellipsis', 'size-4')),
       ),
     ),
     offlineBanner(),
   ))
 
-  // چیدمان دسکتاپ: سایدبار واقعی در کنار محتوای اصلی؛ موبایل از bottom nav استفاده می‌کند.
-  const workspace = h('div', { class: 'grid min-w-0 gap-5 md:grid-cols-[220px_minmax(0,1fr)] md:gap-7' })
+  // سایدبار دسکتاپ با دسته‌بندی کامل؛ ناوبری موبایل در پایین صفحه حفظ می‌شود.
+  const desktopGroups = [
+    { title: 'نمای کلی', items: [
+      { hash: '#/home', label: 'داشبورد', ic: 'house' },
+      { hash: '#/status', label: 'وضعیت مالی', ic: 'chart-no-axes-combined' },
+    ]},
+    { title: 'مدیریت مالی', items: [
+      { hash: '#/entry', label: 'ثبت اطلاعات', ic: 'plus-circle' },
+      { hash: '#/accounts', label: 'حساب‌ها', ic: 'wallet' },
+      { hash: '#/assets', label: 'دارایی‌ها', ic: 'landmark' },
+      { hash: '#/liabilities', label: 'بدهی‌ها', ic: 'credit-card' },
+      { hash: '#/budget', label: 'بودجه‌بندی', ic: 'clipboard-list' },
+      { hash: '#/emergency-fund', label: 'ضربه‌گیر اقتصادی', ic: 'shield-check' },
+      { hash: '#/goals', label: 'اهداف مالی', ic: 'target' },
+    ]},
+    { title: 'یادگیری و تحلیل', items: [
+      { hash: '#/learn', label: 'آموزش‌ها', ic: 'graduation-cap' },
+      { hash: '#/reports', label: 'گزارش‌ها', ic: 'file-chart-column' },
+    ]},
+    { title: 'ابزارها و پشتیبانی', items: [
+      { hash: '#/notes', label: 'یادداشت‌ها', ic: 'notebook-pen' },
+      { hash: '#/notifications', label: 'اعلان‌ها', ic: 'bell' },
+      { hash: '#/search', label: 'جست‌وجو', ic: 'search' },
+      { hash: '#/sync', label: 'همگام‌سازی', ic: 'refresh-cw' },
+      { hash: '#/support', label: 'پشتیبانی', ic: 'life-buoy' },
+      { hash: '#/settings', label: 'تنظیمات', ic: 'settings' },
+    ]},
+  ]
   const desktopNav = h('aside', { class: 'hidden md:block', 'aria-label': 'منوی اصلی' },
-    h('div', { class: 'sticky top-24 rounded-2xl border border-white/10 bg-card/80 p-3 shadow-xl shadow-black/10 backdrop-blur-xl' },
-      h('div', { class: 'mb-3 px-3 pt-2 pb-3' },
-        h('p', { class: 'text-[10px] font-bold tracking-wider text-muted' }, 'فضای کاربری'),
-        h('p', { class: 'mt-1 text-xs text-subtle' }, 'مدیریت امور مالی شما'),
-      ),
-      h('div', { class: 'space-y-1' },
-        ...NAV.map((n) => navItem(n, true)),
-        navItem({ hash: '#/more', label: 'بیشتر', ic: 'menu' }, true),
-      ),
-      h('div', { class: 'mt-4 border-t border-white/10 pt-3' },
-        h('a', { href: '#/settings', class: 'flex items-center gap-3 rounded-xl px-3 py-3 text-xs text-muted transition hover:bg-white/5 hover:text-white' }, icon('settings', 'size-4'), 'تنظیمات'),
+    h('div', { class: 'sticky top-24 flex max-h-[calc(100vh-7rem)] flex-col overflow-y-auto rounded-2xl border border-white/10 bg-card/85 p-3 shadow-xl shadow-black/10 backdrop-blur-xl' },
+      ...desktopGroups.map((group) => h('section', { class: 'mb-3 last:mb-0' },
+        h('h2', { class: 'mb-1 px-3 pt-2 text-[11px] font-bold text-subtle' }, group.title),
+        h('div', { class: 'space-y-1' }, ...group.items.map((item) => navItem(item, true))),
+      )),
+      h('div', { class: 'mt-3 border-t border-white/10 pt-3' },
+        h('div', { id: 'sidebar-account', class: 'rounded-xl bg-white/[.04] p-3' },
+          h('p', { class: 'text-sm font-bold text-white' }, 'در حال دریافت حساب کاربری…'),
+        ),
+        h('div', { id: 'sidebar-admin-entry', class: 'mt-2 hidden' }),
       ),
     ),
   )
@@ -84,7 +108,7 @@ function navItem(n, desktop = false) {
   return h('a', {
     href: n.hash,
     class: desktop
-      ? 'app-nav-link flex items-center gap-3 rounded-xl px-3 py-3 text-xs text-muted transition hover:bg-white/5 hover:text-white'
+      ? 'app-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted transition hover:bg-white/5 hover:text-white'
       : 'app-nav-link flex flex-1 flex-col items-center gap-1 rounded-xl px-2 py-1.5 text-[9px] text-muted hover:text-white',
     'aria-label': n.label,
   }, icon(n.ic, desktop ? 'size-[18px]' : 'size-5'), n.label)
@@ -139,18 +163,44 @@ export function page() {
 async function loadWorkspaceAccess() {
   if (!getToken()) return
   try {
-    const access = await api.get('/me/permissions')
-    if (!access.is_admin) return
-    const switcher = document.getElementById('workspace-switcher')
-    if (!switcher) return
-    const roleLabel = (access.roles || []).filter(role => role.code !== 'user').map(role => role.name).join('، ') || 'مدیر سامانه'
-    switcher.append(
-      h('span', { class: 'hidden rounded-full border border-blue-400/30 bg-blue-400/10 px-2 py-1 text-[9px] text-blue-200 sm:inline-flex' }, roleLabel),
-      h('a', { href: '#/admin', class: 'rounded-lg border border-blue-400/30 px-2.5 py-2 text-[10px] text-blue-200 hover:bg-blue-400/10' }, 'ورود به پنل مدیریت'),
-    )
-    switcher.classList.remove('hidden')
-    switcher.classList.add('flex')
-  } catch { /* حساب یا نشست معتبر نیست؛ APIهای محافظت‌شده تصمیم نهایی را می‌گیرند. */ }
+    const [user, access] = await Promise.all([api.get('/me'), api.get('/me/permissions')])
+    const account = document.getElementById('sidebar-account')
+    if (account) {
+      account.innerHTML = ''
+      const roleLabel = (access.roles || []).filter(role => role.code !== 'user').map(role => role.name).join('، ')
+      const primaryLabel = access.is_admin ? (roleLabel || 'مدیر سامانه') : (access.plan?.name || 'پلن رایگان')
+      account.append(
+        h('div', { class: 'flex items-center gap-2' },
+          h('span', { class: 'grid size-9 shrink-0 place-items-center rounded-xl bg-brand/15 text-brand' }, icon('user-round', 'size-5')),
+          h('div', { class: 'min-w-0 flex-1' },
+            h('p', { class: 'truncate text-sm font-bold text-white' }, user.display_name || 'کاربر همراه مالی'),
+            h('p', { class: 'mt-0.5 truncate text-xs text-muted' }, user.mobile || ''),
+          ),
+        ),
+        h('div', { class: 'mt-3 flex items-center gap-2 rounded-lg border border-brand/20 bg-brand/10 px-2.5 py-2' },
+          icon(access.is_admin ? 'shield-check' : 'badge-check', 'size-4 text-brand'),
+          h('span', { class: 'text-xs font-bold text-brand' }, primaryLabel),
+        ),
+      )
+    }
+    if (access.is_admin) {
+      const switcher = document.getElementById('workspace-switcher')
+      if (switcher) {
+        const roleLabel = (access.roles || []).filter(role => role.code !== 'user').map(role => role.name).join('، ') || 'مدیر سامانه'
+        switcher.append(
+          h('span', { class: 'hidden rounded-full border border-blue-400/30 bg-blue-400/10 px-2 py-1 text-[9px] text-blue-200 sm:inline-flex' }, roleLabel),
+          h('a', { href: '#/admin', class: 'rounded-lg border border-blue-400/30 px-2.5 py-2 text-[10px] text-blue-200 hover:bg-blue-400/10' }, 'ورود به پنل مدیریت'),
+        )
+        switcher.classList.remove('hidden')
+        switcher.classList.add('flex')
+      }
+      const adminEntry = document.getElementById('sidebar-admin-entry')
+      if (adminEntry) {
+        adminEntry.classList.remove('hidden')
+        adminEntry.append(h('a', { href: '#/admin', class: 'flex items-center gap-2 rounded-xl border border-blue-400/25 bg-blue-400/10 px-3 py-2.5 text-xs font-bold text-blue-200 hover:bg-blue-400/15' }, icon('shield', 'size-4'), 'ورود به پنل مدیریت'))
+      }
+    }
+  } catch { /* APIهای محافظت‌شده مرجع نهایی دسترسی هستند. */ }
 }
 
 export function logout() {
