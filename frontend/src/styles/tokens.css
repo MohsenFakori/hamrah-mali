@@ -51,6 +51,21 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(39, 132, 245
 ::-webkit-scrollbar-thumb { background: #344963; border-radius: 9px; }
 @media (prefers-reduced-motion: reduce) { *, *:before, *:after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
 
+/* آیکن‌های SVG به شکل mask؛ رنگ آن‌ها از کلاس text-* به ارث می‌رسد */
+.icon-mask {
+  display: inline-block;
+  flex: 0 0 auto;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+.pyramid-layer { filter: drop-shadow(0 2px 3px rgba(0,0,0,.12)); }
+.pyramid-layer.active { filter: brightness(1.28) drop-shadow(0 3px 6px rgba(39,132,245,.28)); }
+
 /* حالت auth: ناوبری پنهان، صفحه وسط‌چین */
 body.auth-mode nav[aria-label="ناوبری اصلی"], body.auth-mode header { display: none !important; }
 body.auth-mode main#page { min-height: 80vh; display: flex; align-items: center; }
