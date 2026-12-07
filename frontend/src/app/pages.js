@@ -190,7 +190,7 @@ function renderHome(snap, assessment, learningPaths = [], journeyData = {}) {
       h('span', { class: 'grid size-8 place-items-center rounded-lg ' + surface },
         icon(iconName, 'size-4 ' + color),
       ),
-      h('span', { class: 'text-[10px] leading-5 text-muted' }, label),
+      h('span', { class: 'text-xs leading-6 text-muted' }, label),
     ),
     h('b', { class: 'mt-3 block break-words text-sm font-bold sm:text-base' }, value),
   )
@@ -296,7 +296,7 @@ function renderHome(snap, assessment, learningPaths = [], journeyData = {}) {
               )
             : h('div', { class: 'mt-3 rounded-xl border border-warning/20 bg-warning/5 p-3' },
                 h('span', { class: 'text-[10px] font-bold text-warning' }, 'جایگاه شما هنوز مشخص نشده است'),
-                h('p', { class: 'mt-1 text-[10px] leading-6 text-muted' }, 'هرم مسیر رشد مالی را از بی‌درآمدی تا آزادی مالی نشان می‌دهد. با تکمیل اطلاعات درآمد، هزینه و بدهی، جایگاه شما بر اساس معیارهای واقعی ارزیابی می‌شود؛ هیچ سطحی به‌صورت پیش‌فرض به شما نسبت داده نمی‌شود.'),
+                h('p', { class: 'mt-2 text-sm leading-7 text-muted' }, 'هرم مسیر رشد مالی را از بی‌درآمدی تا آزادی مالی نشان می‌دهد. با تکمیل اطلاعات درآمد، هزینه و بدهی، جایگاه شما بر اساس معیارهای واقعی ارزیابی می‌شود؛ هیچ سطحی به‌صورت پیش‌فرض به شما نسبت داده نمی‌شود.'),
               ),
           h('a', { href: '#/status', class: 'mt-3 inline-flex items-center gap-1 text-[10px] text-brand hover:underline' }, 'مشاهده معیارهای هرم ', icon('arrow-left', 'size-3 text-brand')),
         ),
