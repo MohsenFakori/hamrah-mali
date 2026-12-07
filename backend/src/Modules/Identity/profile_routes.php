@@ -49,7 +49,7 @@ return function (\HamrahMali\Core\Router $router): void {
             $permissions = \HamrahMali\Modules\Access\RbacService::permissionsForUser($userId);
             $roles = \HamrahMali\Modules\Access\RbacService::rolesForUser($userId);
             $isAdmin = count(array_filter($permissions, static fn(string $p): bool => str_starts_with($p, 'admin.'))) > 0;
-            $plan = \\HamrahMali\\Modules\\Entitlement\\EntitlementService::currentPlan($userId);
+            $plan = \HamrahMali\Modules\Entitlement\EntitlementService::currentPlan($userId);
             return Response::success([
                 'permissions' => $permissions,
                 'roles' => $roles,
