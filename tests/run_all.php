@@ -10,6 +10,10 @@ use HamrahMali\Modules\Pyramid\RuleEngine;
 use HamrahMali\Modules\Pyramid\PyramidService;
 use HamrahMali\Core\Database;
 use HamrahMali\Database\Schema;
+use HamrahMali\Modules\Access\RbacService;
+use HamrahMali\Modules\Identity\AuthService;
+use HamrahMali\Core\Request;
+use HamrahMali\Core\Kernel;
 
 $pass = 0; $fail = 0; $failures = [];
 function check(string $name, bool $cond): void {
@@ -164,7 +168,7 @@ check('ثبت جریان نقدی', $resp->status() === 200);
 // تفکیک نشست‌ها: حساب مدیر فقط با دعوت‌نامه ایجاد می‌شود.
 $_ENV['ADMIN_INVITE_CODE'] = 'test-admin-invite-secret-2026';
 RbacService::seedRoles();
-$adminResult = \\HamrahMali\\Modules\\Identity\\AuthService::registerAdmin(
+$adminResult = AuthService::registerAdmin(
     '09150000008',
     'StrongAdminPassword@2026',
     'مدیر تست',
@@ -180,16 +184,16 @@ $resp = (new HamrahMali\Core\Kernel())->handle($req);
 check('جداسازی: توکن کاربر در API مدیریت 403', $resp->status() === 403);
 
 $adminHeaders = ['content-type' => 'application/json', 'authorization' => 'Bearer ' . $adminToken];
-$req = new HamrahMali\\Core\\Request('GET', '/api/v1/admin/dashboard', [], [], [], $adminHeaders);
-$resp = (new HamrahMali\\Core\\Kernel())->handle($req);
+$req = new Request('GET', '/api/v1/admin/dashboard', [], [], [], $adminHeaders);
+$resp = (new Kernel())->handle($req);
 check('مدیر دعوت‌شده به داشبورد مدیریت دسترسی دارد', $resp->status() === 200);
 
-$req = new HamrahMali\\Core\\Request('GET', '/api/v1/me', [], [], [], $adminHeaders);
-$resp = (new HamrahMali\\Core\\Kernel())->handle($req);
+$req = new Request('GET', '/api/v1/me', [], [], [], $adminHeaders);
+$resp = (new Kernel())->handle($req);
 check('جداسازی: توکن مدیر در API کاربری 403', $resp->status() === 403);
 
 $expectedUsers = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE account_type='user' AND deleted_at IS NULL")->fetchColumn();
-$adminDashboard = json_decode((new HamrahMali\\Core\\Kernel())->handle(new HamrahMali\\Core\\Request('GET', '/api/v1/admin/dashboard', [], [], [], $adminHeaders))->body(), true)['data'] ?? [];
+$adminDashboard = json_decode((new Kernel())->handle(new Request('GET', '/api/v1/admin/dashboard', [], [], [], $adminHeaders))->body(), true)['data'] ?? [];
 check('آمار کاربران پنل، حساب مدیر را نمی‌شمارد', (int)($adminDashboard['users_total'] ?? -1) === $expectedUsers);
 
 // sync: idempotency + conflict از طریق Kernel
