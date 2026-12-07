@@ -121,7 +121,7 @@ final class AdminService
     }
 
     // ————— محتوا (CMS) —————
-    public static function listContents(string $status = null): array
+    public static function listContents(?string $status = null): array
     {
         $pdo = Database::pdo();
         $sql = 'SELECT id, content_type, title, slug, status, published_at, version, created_at, updated_at FROM content_items';
@@ -256,7 +256,7 @@ final class AdminService
     }
 
     // ————— پشتیبانی و بازخورد —————
-    public static function listSupport(string $status = null): array
+    public static function listSupport(?string $status = null): array
     {
         $pdo = Database::pdo();
         $sql = 'SELECT s.*, u.mobile FROM support_requests s LEFT JOIN users u ON u.id = s.user_id';
@@ -276,7 +276,7 @@ final class AdminService
         Audit::log(AuthContext::userId(), 'admin.support_resolved', 'support_request', $id);
     }
 
-    public static function listFeedback(string $status = null): array
+    public static function listFeedback(?string $status = null): array
     {
         $pdo = Database::pdo();
         $sql = 'SELECT f.*, u.mobile FROM feedback_entries f LEFT JOIN users u ON u.id = f.user_id';
