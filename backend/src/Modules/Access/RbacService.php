@@ -38,6 +38,19 @@ final class RbacService
         return array_column($st->fetchAll(), 'code');
     }
 
+    /** مجوزهای مستقیم یک نقش برای جلوگیری از اعطای دسترسی فراتر از اختیار واگذارکننده */
+    public static function permissionsForRole(string $roleCode): array
+    {
+        $st = Database::pdo()->prepare(
+            'SELECT p.code FROM permissions p
+             JOIN role_permissions rp ON rp.permission_id = p.id
+             JOIN roles r ON r.id = rp.role_id
+             WHERE r.code = ? ORDER BY p.code'
+        );
+        $st->execute([$roleCode]);
+        return array_column($st->fetchAll(), 'code');
+    }
+
     /** نقش‌های تخصیص‌یافته به یک حساب */
     public static function rolesForUser(string $userId): array
     {
