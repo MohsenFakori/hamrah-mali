@@ -7,6 +7,16 @@ import { card, statTile, progressBar, badge, button, emptyState, alertBox, loadi
 import { page, requireAuth, renderLoading, errorPage } from './pages.js'
 import { allLive, put, uuid, softDelete } from '../data/store.js'
 
+function learningPrompt(session, title, description) {
+  return card('آموزش مرتبط', h('div', { class: 'flex flex-wrap items-center justify-between gap-3' },
+    h('div', { class: 'flex min-w-0 items-start gap-3' },
+      icon('graduation-cap', 'size-5 mt-1 text-brand'),
+      h('div', {}, h('b', { class: 'text-sm' }, title), h('p', { class: 'mt-1 text-sm leading-6 text-muted' }, description)),
+    ),
+    h('a', { href: '#/learn', class: 'shrink-0 rounded-xl border border-brand/30 bg-brand/10 px-4 py-2.5 text-sm font-bold text-brand hover:bg-brand/15' }, 'رفتن به آموزش‌ها ', icon('arrow-left', 'size-3 inline-block')),
+  ))
+}
+
 // ————— ثبت اطلاعات: انتخاب و درآمد/هزینه ماهانه (فاز ۵) —————
 import { route } from './router.js'
 
@@ -88,6 +98,8 @@ function renderEntry(flows) {
       ) : emptyState('هنوز ماه‌ای ثبت نشده', 'اولین ماه را با فرم کنار ثبت کنید.'),
     ),
   ))
+  p.append(learningPrompt(1, 'بیداری مالی', 'برای ثبت درست اطلاعات مالی و شناخت نقطه شروع، این بخش آموزشی را ببین.'))
+  p.append(learningPrompt(3, 'نشتی‌گیری مالی', 'روش شناسایی هزینه‌های پنهان و کنترل جریان نقدی را در این جلسه مرور کن.'))
 }
 
 function j2g(jy, jm, jd) {
@@ -137,6 +149,7 @@ function renderAccounts(accounts) {
       ) : emptyState('حسابی ثبت نشده', 'اولین حساب بانکی یا نقدی خود را اضافه کنید.', button('افزودن حساب', { onclick: () => accountForm() })),
     )),
   ))
+  p.append(learningPrompt(1, 'بیداری مالی', 'در این جلسه با تفاوت حساب، دارایی و بدهی و ساخت تصویر مالی آشنا می‌شوی.'))
 }
 
 function accountForm() {
@@ -200,6 +213,7 @@ function renderAssets(snap) {
       statTile('بدهی‌ها', money(snap.net_worth.liabilities_total)),
     )),
   ))
+  p.append(learningPrompt(5, 'سرمایه‌گذاری اصولی', 'پیش از تصمیم درباره سبد دارایی، اصول ارزش‌گذاری، نقدشوندگی و ریسک را مرور کن.'))
 }
 
 function assetForm() {
@@ -386,6 +400,7 @@ function renderEmergencyFund(ef) {
       )) : null,
     ),
   ))
+  p.append(learningPrompt(4, 'افزایش درآمد', 'برای تبدیل ظرفیت درآمدی به هدف و برنامه عملی، این جلسه را دنبال کن.'))
 }
 
 // ————— اهداف (فاز ۷) —————
@@ -428,6 +443,7 @@ function renderGoals(goals) {
       )),
     ) : emptyState('هدفی تعریف نشده', 'هدف مالی با مبلغ و مهلت تعریف کنید؛ سیستم نیز بر اساس وضعیت شما هدف پیشنهادی می‌دهد.', button('هدف جدید', { onclick: () => goalForm() })),
   )))
+  p.append(learningPrompt(4, 'افزایش درآمد', 'هدف‌گذاری و برنامه اقدام از بخش‌های مهم تبدیل رشد درآمد به پیشرفت مالی است.'))
 }
 
 function goalForm() {
