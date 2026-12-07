@@ -4,7 +4,15 @@ import { h } from '../lib/dom.js'
 const LAYER_COLORS = ['#475569', '#64748B', '#3972B5', '#2784F5', '#62B99A', '#E8A95C', '#F5C76A']
 
 export function pyramidSvg({ currentOrder = 0, onSelect, heightOrder = 7 }) {
-  const svg = h('svg', { viewBox: '0 0 300 280', class: 'w-full overflow-visible', role: 'group', 'aria-label': 'هرم هفت لایه رشد مالی' })
+  // SVG باید با namespace خودش ساخته شود؛ document.createElement('svg') عنصر HTML می‌سازد و ممکن است در DOM رندر نشود.
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 300 280')
+  svg.setAttribute('width', '100%')
+  svg.setAttribute('height', 'auto')
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet')
+  svg.setAttribute('class', 'financial-pyramid w-full overflow-visible')
+  svg.setAttribute('role', 'group')
+  svg.setAttribute('aria-label', 'هرم هفت لایه رشد مالی')
   const ns = 'http://www.w3.org/2000/svg'
   const layers = []
   for (let i = 1; i <= 7; i++) {
