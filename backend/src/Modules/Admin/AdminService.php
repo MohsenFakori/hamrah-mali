@@ -64,6 +64,7 @@ final class AdminService
         }
         $pdo = Database::pdo();
         $before = self::userBrief($userId);
+        if (!$before) throw HttpException::notFound('کاربر عادی یافت نشد.');
         $pdo->prepare("UPDATE users SET status=?, updated_at=? WHERE id=? AND account_type='user'")->execute([$status, gmdate('c'), $userId]);
         Audit::log($adminId, 'admin.user_status_changed', 'user', $userId, ['status' => $before['status'] ?? null], ['status' => $status]);
     }
