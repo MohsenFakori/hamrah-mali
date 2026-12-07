@@ -205,6 +205,7 @@ final class AuthService
             'device_id' => $deviceId,
             'via' => $via,
             'user' => self::publicUser($user['id']),
+            'permissions' => \\HamrahMali\\Modules\\Access\\RbacService::permissionsForUser($user['id']),
         ];
     }
 
