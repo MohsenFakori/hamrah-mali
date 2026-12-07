@@ -1,0 +1,72 @@
+openapi: 3.1.0
+info: { title: همراه مالی API, version: 1.0.0 }
+servers: [{ url: /api/v1 }]
+components:
+  schemas:
+    EnvelopeSuccess: { type: object, properties: { success: { type: boolean }, data: {}, meta: {} } }
+    EnvelopeError: { type: object, properties: { success: { type: boolean }, error: { type: object, properties: { code: { type: string }, message: { type: string }, details: {} } } } }
+  securitySchemes: { bearer: { type: http, scheme: bearer } }
+security: [{ bearer: [] }]
+paths:
+  /auth/register: { post: { summary: ثبت‌نام موبایل+رمز } }
+  /auth/login: { post: { summary: ورود با رمز } }
+  /auth/otp/request: { post: { summary: درخواست OTP (login/recovery/verify_mobile) } }
+  /auth/otp/login: { post: { summary: ورود با OTP } }
+  /auth/recover: { post: { summary: بازیابی با کد و رمز جدید } }
+  /auth/logout: { post: { summary: خروج در همان دستگاه } }
+  /me: { get: { summary: پروفایل }, patch: { summary: ویرایش پروفایل } }
+  /me/password: { put: { summary: تغییر رمز } }
+  /me/sessions: { get: { summary: نشست‌ها } }
+  /me/permissions: { get: { summary: مجوزها+entitlement } }
+  /sync/push: { post: { summary: batch تغییرات با idempotency-key, conflicts شامل theirs/yours/diff_fields } }
+  /sync/pull: { get: { summary: cursor-based, parameters: device_id, cursor } }
+  /sync/resolve: { post: { summary: حل تعارض با انتخاب کاربر } }
+  /finance/cash-flow: { post: { summary: upsert ماهانه (period_key, مبالغ string integer ریال) } }
+  /finance/cash-flows: { get: { summary: فهرست ماه‌ها } }
+  /finance/snapshot: { get: { summary: ارزش خالص+ضربه‌گیر+ریسک بدهی } }
+  /finance/emergency-fund: { get: { summary: ۳/۶ ماه + گام‌های کوچک + منابع واجد شرایط } }
+  /finance/emergency-fund/essential-expense: { put: { summary: اصلاح هزینه ضروری } }
+  /finance/debt-risk: { get: { summary: ارزیابی چندمعیاره بدهی } }
+  /finance/categories: { get: { summary: دسته‌های درآمد/هزینه } }
+  /pyramid/levels: { get: { summary: هفت سطح } }
+  /pyramid/assess: { post: { summary: ارزیابی درخواستی (sufficient/insufficient + missing_data) } }
+  /pyramid/current: { get: { summary: آخرین ارزیابی + بالاترین تاریخی + تاریخچه } }
+  /goals: { get: { summary: فهرست با progress }, post: { summary: هدف جدید } }
+  /goals/{id}: { patch: { summary: ویرایش هدف } }
+  /goals/{id}/decision: { post: { summary: پذیرش/رد/تعویق پیشنهاد سیستم } }
+  /goals/{id}/allocations: { post: { summary: تخصیص منبع (منع دوباره‌شماری) } }
+  /goals/budget-compare: { get: { summary: بودجه در مقابل عملکرد } }
+  /learning/paths: { get: { summary: مسیرهای منتشرشده } }
+  /learning/lessons/{id}: { get: { summary: درس+پیش‌نیاز+تمرین+چک‌لیست } }
+  /learning/lessons/{id}/progress: { post: { summary: ثبت پیشرفت } }
+  /learning/exercises/{id}/submit: { post: { summary: ارسال پاسخ تمرین } }
+  /learning/checklist-items/{id}/toggle: { post: { summary: تیک چک‌لیست } }
+  /reports: { get: { summary: گزارش بازه‌ای from/to } }
+  /reports/forecast: { post: { summary: پیش‌بینی با فرض‌های شفاف } }
+  /reports/export/excel: { get: { summary: XLSX RTL فارسی } }
+  /reports/export/pdf: { get: { summary: خروجی چاپی RTL } }
+  /notifications: { get: { summary: مرکز اعلان } }
+  /notifications/{id}/read: { post: { summary: خوانده‌شده } }
+  /feedback: { post: { summary: بازخورد } }
+  /support: { post: { summary: درخواست پشتیبانی } }
+  /search: { get: { summary: جست‌وجوی مالکیت‌محور q } }
+  /search/rebuild: { post: { summary: بازسازی index } }
+  /admin/dashboard: { get: { summary: داشبورد (admin.dashboard.view) } }
+  /admin/users: { get: { summary: فهرست/جست‌وجو (users.manage) } }
+  /admin/users/{id}/status: { patch: { summary: تعلیق/فعال‌سازی } }
+  /admin/users/{id}/roles: { post: { summary: تخصیص نقش (roles.manage) } }
+  /admin/roles: { get: { summary: نقش‌ها+مجوزها } }
+  /admin/plans: { get: {}, post: { summary: CRUD پلن (plans.manage) } }
+  /admin/plans/{id}/entitlements: { post: { summary: set entitlement } }
+  /admin/contents: { get: {}, post: { summary: CMS محتوا (content.manage) } }
+  /admin/pyramid/rule-sets: { get: {}, post: { summary: نسخه جدید DSL-validated (pyramid.manage) } }
+  /admin/pyramid/rule-sets/{id}/activate: { post: { summary: فعال‌سازی نسخه (قبلی بایگانی) } }
+  /admin/exchange-rates: { post: { summary: نرخ دستی } }
+  /admin/notifications/broadcast: { post: { summary: اعلان هدفمند } }
+  /admin/support: { get: { summary: درخواست‌ها } }
+  /admin/support/{id}/resolve: { post: { summary: حل‌شده } }
+  /admin/feedback: { get: { summary: بازخوردها } }
+  /admin/feature-flags: { get: {}, post: { summary: flag toggle (settings.manage) } }
+  /admin/reports: { get: { summary: گزارش مدیریتی (reports.view) } }
+  /admin/audit: { get: { summary: رویدادهای audit (audit.view) } }
+  /health: { get: { security: [], summary: health api+db } }

@@ -1,0 +1,45 @@
+// lib/api.js — کلاینت API با envelope استاندارد + مدیریت خطای همراه (PRD 10.1)
+const BASE = '/api/v1'
+
+let authToken = null
+export function setToken(t) { authToken = t }
+export function getToken() { return authToken }
+export function clearToken() { authToken = null }
+
+async function request(method, path, body, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' }
+  if (authToken) headers['Authorization'] = 'Bearer ' + authToken
+  if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey
+  let res
+  try {
+    res = await fetch(BASE + path, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    })
+  } catch (e) {
+    // آفلاین — برای sync engine
+    const err = new Error('ارتباط با سرور برقرار نیست. تغییرات شما روی همین دستگاه ذخیره شد.')
+    err.network = true
+    throw err
+  }
+  let data = null
+  try { data = await res.json() } catch { /* empty */ }
+  if (!res.ok || (data && data.success === false)) {
+    const err = new Error(data?.error?.message || 'خطای نامشخص سرور')
+    err.code = data?.error?.code
+    err.details = data?.error?.details
+    err.status = res.status
+    if (data?.error?.details) err.fieldErrors = data.error.details
+    throw err
+  }
+  return data?.data
+}
+
+export const api = {
+  get: (p) => request('GET', p),
+  post: (p, b, o) => request('POST', p, b, o),
+  put: (p, b, o) => request('PUT', p, b, o),
+  patch: (p, b, o) => request('PATCH', p, b, o),
+  delete: (p) => request('DELETE', p),
+}

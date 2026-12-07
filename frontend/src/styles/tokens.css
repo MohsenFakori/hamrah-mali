@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
+  --color-brand: #2784F5;
+  --color-brand-dark: #1267D6;
+  --color-brand-soft: #DCEBFF;
+  --color-cta: #FF9B54;
+  --color-ink: #0B1728;
+  --color-panel: #111F33;
+  --color-card: #162740;
+  --color-elevated: #1D314D;
+  --color-line: #2B3C53;
+  --color-muted: #A5B4C8;
+  --color-subtle: #71839C;
+  --color-success: #35C28A;
+  --color-warning: #F6B94B;
+  --color-danger: #F16F73;
+  --color-violet: #9A87F5;
+  --color-cyan: #50C6D8;
+}
+
+/* فونت Vazirmatn self-hosted (بدون CDN — الزام فاز ۱) */
+@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-ExtraBold.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-Black.woff2") format("woff2"); font-weight: 900; font-display: swap; }
+
+html { scroll-behavior: smooth; }
+body {
+  font-feature-settings: "ss01";
+  background:
+    radial-gradient(900px 500px at 85% -5%, rgba(39, 132, 245, .13), transparent 65%),
+    radial-gradient(700px 400px at 5% 18%, rgba(255, 155, 84, .07), transparent 65%),
+    #0B1728;
+}
+.glass { background: rgba(22, 39, 64, .78); border: 1px solid rgba(164, 184, 211, .12); backdrop-filter: blur(16px); }
+.glass-lite { background: rgba(255, 255, 255, .035); border: 1px solid rgba(164, 184, 211, .12); }
+.gradient-brand { background: linear-gradient(135deg, #2784F5, #1559B8); }
+.gradient-cta { background: linear-gradient(135deg, #FFB16E, #F18442); }
+.gradient-text { background: linear-gradient(100deg, #67B0FF, #FFAD72); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tab-active { background: rgba(39, 132, 245, .18); color: #83BCFF; border: 1px solid rgba(39, 132, 245, .3); }
+.progress-fill { transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+.pyramid-layer { cursor: pointer; transition: transform .22s ease, filter .22s ease, opacity .22s ease; transform-origin: center; }
+.pyramid-layer:hover, .pyramid-layer:focus { transform: translateY(-4px) scale(1.025); filter: brightness(1.22); outline: none; }
+.pyramid-layer.active { filter: brightness(1.28); stroke: #fff; stroke-width: 2.5; }
+input, select, textarea { color-scheme: dark; }
+input:focus, select:focus, textarea:focus { outline: 2px solid rgba(39, 132, 245, .35); border-color: #2784F5 !important; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-thumb { background: #344963; border-radius: 9px; }
+@media (prefers-reduced-motion: reduce) { *, *:before, *:after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+
+/* حالت auth: ناوبری پنهان، صفحه وسط‌چین */
+body.auth-mode nav[aria-label="ناوبری اصلی"], body.auth-mode header { display: none !important; }
+body.auth-mode main#page { min-height: 80vh; display: flex; align-items: center; }
