@@ -28,10 +28,10 @@ final class AuthService
 
         $id = Uuid::v4();
         $pdo->prepare(
-            'INSERT INTO users (id, mobile, password_hash, display_name, status, created_at, updated_at)
-             VALUES (?,?,?,?,?,?,?)'
+            'INSERT INTO users (id, mobile, password_hash, account_type, display_name, status, created_at, updated_at)
+             VALUES (?,?,?,?,?,?,?,?)'
         )->execute([
-            $id, $mobile, password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]),
+            $id, $mobile, password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]), 'user',
             $displayName ?: 'کاربر همراه مالی', 'pending', gmdate('c'), gmdate('c'),
         ]);
         $pdo->prepare(
@@ -47,6 +47,38 @@ final class AuthService
         Audit::log($id, 'user.registered', 'user', $id);
         // پس از ثبت‌نام، تأیید موبایل با OTP انجام می‌شود
         return ['user_id' => $id, 'next_step' => 'verify_mobile'];
+    }
+
+
+    /**
+     * ایجاد حساب مدیر فقط با دعوت‌نامه تنظیم‌شده روی سرور.
+     * مدیران به اشتراک کاربری و پروفایل مالی نیاز ندارند.
+     */
+    public static function registerAdmin(string $mobile, string $password, ?string $displayName, string $inviteCode): array
+    {
+        $configuredCode = (string)($_ENV['ADMIN_INVITE_CODE'] ?? getenv('ADMIN_INVITE_CODE') ?: '');
+        if ($configuredCode === '' || !hash_equals($configuredCode, $inviteCode)) {
+            throw HttpException::forbidden('کد دعوت معتبر نیست یا ثبت‌نام مدیران غیرفعال است.');
+        }
+
+        $pdo = Database::pdo();
+        $check = $pdo->prepare('SELECT id FROM users WHERE mobile = ?');
+        $check->execute([$mobile]);
+        if ($check->fetch()) throw HttpException::conflict('این شماره موبایل قبلاً استفاده شده است.');
+
+        $id = Uuid::v4();
+        $now = gmdate('c');
+        $pdo->prepare(
+            "INSERT INTO users (id, mobile, password_hash, account_type, display_name, status, mobile_verified_at, created_at, updated_at)
+             VALUES (?,?,?,?,?,?,?,?,?)"
+        )->execute([
+            $id, $mobile, password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]),
+            'admin', $displayName ?: 'مدیر همراه مالی', 'active', $now, $now, $now,
+        ]);
+
+        \HamrahMali\Modules\Access\RbacService::assignRole($id, 'admin');
+        Audit::log($id, 'admin.registered', 'admin', $id);
+        return self::issueToken(['id' => $id], 'password');
     }
 
     public static function requestOtp(string $mobile, string $purpose): array
@@ -105,13 +137,13 @@ final class AuthService
         return ['user_id' => $ch['user_id'], 'mobile' => $ch['mobile']];
     }
 
-    public static function loginWithPassword(string $mobile, string $password): array
+    public static function loginWithPassword(string $mobile, string $password, string $expectedType = 'user'): array
     {
         $pdo = Database::pdo();
         $st = $pdo->prepare('SELECT * FROM users WHERE mobile = ? AND deleted_at IS NULL');
         $st->execute([$mobile]);
         $user = $st->fetch();
-        if (!$user || !password_verify($password, $user['password_hash'])) {
+        if (!$user || $user['account_type'] !== $expectedType || !password_verify($password, $user['password_hash'])) {
             // ثبت رویداد امنیتی مهم — PRD 8.5
             Audit::log($user['id'] ?? null, 'auth.login_failed', 'user', $user['id'] ?? $mobile);
             throw HttpException::unauthorized('شماره موبایل یا رمز عبور نادرست است.');
@@ -133,6 +165,7 @@ final class AuthService
         $st = $pdo->prepare('SELECT * FROM users WHERE id = ?');
         $st->execute([$v['user_id']]);
         $user = $st->fetch();
+        if (!$user || $user['account_type'] !== 'user') throw HttpException::unauthorized();
         if ($user['status'] === 'suspended' || $user['status'] === 'closed') {
             throw HttpException::forbidden('حساب شما غیرفعال است.');
         }
