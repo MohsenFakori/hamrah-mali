@@ -178,6 +178,16 @@ $adminToken = $adminResult['token'] ?? '';
 check('ثبت‌نام مدیر با دعوت‌نامه و توکن', $adminToken !== '');
 check('نوع حساب مدیر جدا از کاربر', ($adminResult['user']['account_type'] ?? '') === 'admin');
 
+$adminViaUserLogin = (new Kernel())->handle(new Request('POST', '/api/v1/auth/login', [], [
+    'mobile' => '09150000008', 'password' => 'StrongAdminPassword@2026',
+], [], ['content-type' => 'application/json']));
+check('ورود مدیر از درگاه کاربری رد می‌شود', $adminViaUserLogin->status() === 401);
+
+$userViaAdminLogin = (new Kernel())->handle(new Request('POST', '/api/v1/auth/admin/login', [], [
+    'mobile' => $mobile, 'password' => 'Test@12345',
+], [], ['content-type' => 'application/json']));
+check('ورود کاربر از درگاه مدیریت رد می‌شود', $userViaAdminLogin->status() === 401);
+
 // RBAC: کاربر عادی نباید به پنل مدیریت دسترسی داشته باشد
 $req = new HamrahMali\Core\Request('GET', '/api/v1/admin/dashboard', [], [], [], $authHeaders);
 $resp = (new HamrahMali\Core\Kernel())->handle($req);
