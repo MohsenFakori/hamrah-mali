@@ -358,7 +358,7 @@ function faOpLabel(op) {
 }
 
 // ————— بیشتر / تنظیمات —————
-route('#/more', () => {
+route('#/more', async () => {
   if (!requireAuth()) return
   const p = page()
   p.innerHTML = ''
@@ -369,6 +369,11 @@ route('#/more', () => {
     ['#notifications', 'اعلان‌ها', 'bell'], ['#sync', 'وضعیت همگام‌سازی', 'refresh-cw'], ['#support', 'پشتیبانی و بازخورد', 'life-buoy'],
     ['#settings', 'تنظیمات', 'settings'],
   ]
+  const access = await api.get('/me/permissions').catch(() => null)
+  if (access?.is_admin) {
+    const roleLabel = (access.roles || []).filter(role => role.code !== 'user').map(role => role.name).join('، ')
+    links.push(['#/admin', roleLabel ? 'پنل مدیریت · ' + roleLabel : 'ورود به پنل مدیریت', 'shield-check'])
+  }
   p.append(card('همه بخش‌ها', h('div', { class: 'grid grid-cols-2 gap-2 sm:grid-cols-3' },
     ...links.map(([href, label, ic]) => h('a', { href, class: 'flex items-center gap-2 rounded-xl glass-lite p-3 text-[11px] hover:bg-white/5' },
       icon(ic, 'size-4 text-brand'), label)),
