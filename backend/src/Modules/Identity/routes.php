@@ -15,6 +15,32 @@ return function (\HamrahMali\Core\Router $router): void {
     (require __DIR__ . '/profile_routes.php')($router);
     $router->group('/api/v1/auth', function (\HamrahMali\Core\Router $r): void {
 
+        // ورود و عضویت مستقل مدیران — ثبت‌نام فقط با دعوت‌نامه سروری
+        $r->post('/admin/register', function (Request $req): Response {
+            $v = (new Validator())
+                ->required($req->body(), ['mobile', 'password', 'invite_code'])
+                ->mobile($req->input('mobile'))
+                ->password($req->input('password'));
+            $v->throwIfInvalid();
+            return Response::success(AuthService::registerAdmin(
+                $req->input('mobile'),
+                $req->input('password'),
+                $req->input('display_name'),
+                (string)$req->input('invite_code')
+            ));
+        });
+
+        $r->post('/admin/login', function (Request $req): Response {
+            $v = (new Validator())->required($req->body(), ['mobile', 'password'])->mobile($req->input('mobile'));
+            $v->throwIfInvalid();
+            $limiter = new \\HamrahMali\\Core\\RateLimiter(5, 60, 900);
+            $key = 'admin-login:' . $req->input('mobile') . ':' . $req->ip();
+            $limiter->check($key);
+            $result = AuthService::loginWithPassword($req->input('mobile'), $req->input('password'), 'admin');
+            $limiter->reset($key);
+            return Response::success($result);
+        });
+
         $r->post('/register', function (Request $req): Response {
             $v = (new Validator())
                 ->required($req->body(), ['mobile', 'password'])
@@ -34,7 +60,7 @@ return function (\HamrahMali\Core\Router $router): void {
             $v->throwIfInvalid();
             $limiter = new \HamrahMali\Core\RateLimiter(5, 60, 900);
             $limiter->check('login:' . $req->input('mobile') . ':' . $req->ip());
-            $result = AuthService::loginWithPassword($req->input('mobile'), $req->input('password'));
+            $result = AuthService::loginWithPassword($req->input('mobile'), $req->input('password'), 'user');
             $limiter->reset('login:' . $req->input('mobile') . ':' . $req->ip());
             return Response::success($result);
         });
