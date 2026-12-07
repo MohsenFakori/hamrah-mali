@@ -16,6 +16,8 @@ final class AuthContext
 
     public static function resolve(Request $request): ?array
     {
+        self::$currentUser = null;
+        self::$userPermissions = null;
         $path = $request->path();
         $expectedType = $path === '/api/v1/auth/logout'
             ? null
