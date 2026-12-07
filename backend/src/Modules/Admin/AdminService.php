@@ -22,7 +22,7 @@ final class AdminService
     public static function dashboard(): array
     {
         $pdo = Database::pdo();
-        $users = (int)$pdo->query('SELECT COUNT(*) c FROM users WHERE deleted_at IS NULL AND account_type='user'')->fetch()['c'];
+        $users = (int)$pdo->query("SELECT COUNT(*) c FROM users WHERE deleted_at IS NULL AND account_type='user'")->fetch()['c'];
         $activeSubs = (int)$pdo->query("SELECT COUNT(*) c FROM subscriptions s JOIN users u ON u.id=s.user_id WHERE s.status='active' AND u.account_type='user'")->fetch()['c'];
         $supportNew = (int)$pdo->query("SELECT COUNT(*) c FROM support_requests WHERE status='new'")->fetch()['c'];
         $feedbackNew = (int)$pdo->query("SELECT COUNT(*) c FROM feedback_entries WHERE status='new'")->fetch()['c'];
@@ -49,7 +49,9 @@ final class AdminService
             $like = "%$q%";
             $params = [$like, $like];
         }
-        $total = (int)$pdo->query("SELECT COUNT(*) c FROM users WHERE $where")->fetch()['c'];
+        $totalSt = $pdo->prepare("SELECT COUNT(*) c FROM users WHERE $where");
+        $totalSt->execute($params);
+        $total = (int)$totalSt->fetch()['c'];
         $st = $pdo->prepare("SELECT id, mobile, display_name, email, status, mobile_verified_at, created_at, last_login_at FROM users WHERE $where ORDER BY created_at DESC LIMIT " . (int)$perPage . ' OFFSET ' . (($page - 1) * $perPage));
         $st->execute($params);
         return ['items' => $st->fetchAll(), 'total' => $total, 'page' => $page, 'per_page' => $perPage];
@@ -62,13 +64,13 @@ final class AdminService
         }
         $pdo = Database::pdo();
         $before = self::userBrief($userId);
-        $pdo->prepare('UPDATE users SET status=?, updated_at=? WHERE id=? AND account_type='user'')->execute([$status, gmdate('c'), $userId]);
+        $pdo->prepare("UPDATE users SET status=?, updated_at=? WHERE id=? AND account_type='user'")->execute([$status, gmdate('c'), $userId]);
         Audit::log($adminId, 'admin.user_status_changed', 'user', $userId, ['status' => $before['status'] ?? null], ['status' => $status]);
     }
 
     private static function userBrief(string $userId): array
     {
-        $st = Database::pdo()->prepare('SELECT id, status FROM users WHERE id=? AND account_type='user'');
+        $st = Database::pdo()->prepare("SELECT id, status FROM users WHERE id=? AND account_type='user'");
         $st->execute([$userId]);
         return $st->fetch() ?: [];
     }
@@ -239,7 +241,7 @@ final class AdminService
         $pdo = Database::pdo();
         $target = $input['target'] ?? 'all';
         $params = [];
-        $sql = 'SELECT id FROM users WHERE deleted_at IS NULL AND account_type='user'';
+        $sql = "SELECT id FROM users WHERE deleted_at IS NULL AND account_type='user'";
         if ($target === 'inactive_30d') {
             $sql .= ' AND (last_login_at IS NULL OR last_login_at < ?)';
             $params[] = gmdate('c', time() - 30 * 86400);
