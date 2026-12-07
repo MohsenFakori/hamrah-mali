@@ -27,6 +27,18 @@ const iconFiles = {
   'alert-triangle': 'triangle-alert',
   'alert-circle': 'circle-alert',
   info: 'info',
+  // آیکن‌های ناوبری پنل مدیریت
+  'layout-dashboard': 'layout-dashboard',
+  users: 'users',
+  'key-round': 'key-round',
+  package: 'package',
+  flag: 'flag',
+  'file-text': 'file-text',
+  pyramid: 'chart-no-axes-column-increasing',
+  coins: 'coins',
+  'life-buoy': 'life-buoy',
+  'bar-chart-3': 'chart-no-axes-column-increasing',
+  'shield-check': 'shield-check',
 }
 
 const frontendRoot = fileURLToPath(new URL('.', import.meta.url))
