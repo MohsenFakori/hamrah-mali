@@ -212,11 +212,11 @@ function renderLesson(lesson) {
   const session = lesson.session || CORE_SESSIONS[0]
   const relatedTools = session.tools || []
   const sample = lesson.sample || {}
-  const bodyText = l.body || l.summary || 'محتوای کامل این درس پس از بارگذاری متن اصلی منتشر می‌شود.'
+  const selectedLesson = (session.lessons || []).find(item => item.id === l.id)\n  const lessonTitle = selectedLesson?.displayTitle || l.title\n  const bodyText = l.body || l.summary || 'محتوای کامل این درس پس از بارگذاری متن اصلی منتشر می‌شود.'
   const body = h('div', { class: 'prose-learning text-sm leading-8 text-muted', html: bodyText.replace(/\n/g, '<br>') })
   const mediaItems = sample.media || []
   const fileItems = sample.files || []
-  const discussionHost = h('div', { class: 'space-y-3' }, loadingRow('در حال دریافت گفت‌وگوی این درس…'))
+  const discussionHost = h('div', { class: 'space-y-3' }, loadingRow('در حال دریافت گفت‌وگوی این درس…'))\n  let demoDiscussion = [\n    { id: 'demo-q1', parent_id: null, author_name: 'کاربر نمونه', body: 'برای شروع ثبت وضعیت مالی، اگر بعضی از مبلغ‌ها دقیق نباشند چه کار کنیم؟', created_at: '2026-12-01T10:00:00Z' },\n    { id: 'demo-a1', parent_id: 'demo-q1', author_name: 'کاربر نمونه دیگر', body: 'می‌توانی ابتدا برآورد واقع‌بینانه ثبت کنی و بعد از دسترسی به اطلاعات دقیق‌تر آن را اصلاح کنی.', created_at: '2026-12-01T12:00:00Z' },\n  ]
   const renderDiscussion = (items) => {
     discussionHost.innerHTML = ''
     const questions = items.filter(item => !item.parent_id)
@@ -233,7 +233,7 @@ function renderLesson(lesson) {
         )),
         h('div', { class: 'mt-3 space-y-2' }, replyInput, button('ثبت پاسخ', { style: 'secondary', onclick: async () => {
           if (!replyInput.value.trim()) return toast('متن پاسخ را بنویسید.', 'warning')
-          try { await api.post('/learning/lessons/' + l.id + '/discussion', { parent_id: q.id, body: replyInput.value.trim() }); toast('پاسخ ثبت شد.'); renderDiscussion(await api.get('/learning/lessons/' + l.id + '/discussion')) } catch (e) { toast(e.message, 'danger') }
+          try { if (lesson.demo) { demoDiscussion.push({ id: 'demo-' + Date.now(), parent_id: q.id, author_name: 'شما · پیش‌نمایش', body: replyInput.value.trim(), created_at: new Date().toISOString() }); renderDiscussion(demoDiscussion) } else { await api.post('/learning/lessons/' + l.id + '/discussion', { parent_id: q.id, body: replyInput.value.trim() }); renderDiscussion(await api.get('/learning/lessons/' + l.id + '/discussion')) } toast('پاسخ ثبت شد.') } catch (e) { toast(e.message, 'danger') }
         } })),
       ))
     })
@@ -244,15 +244,15 @@ function renderLesson(lesson) {
     newQuestion,
     button('ثبت پرسش', { onclick: async () => {
       if (!newQuestion.value.trim()) return toast('ابتدا متن پرسش را بنویسید.', 'warning')
-      try { await api.post('/learning/lessons/' + l.id + '/discussion', { body: newQuestion.value.trim() }); newQuestion.value = ''; toast('پرسش ثبت شد.'); renderDiscussion(await api.get('/learning/lessons/' + l.id + '/discussion')) } catch (e) { toast(e.message, 'danger') }
+      try { if (lesson.demo) { demoDiscussion.push({ id: 'demo-' + Date.now(), parent_id: null, author_name: 'شما · پیش‌نمایش', body: newQuestion.value.trim(), created_at: new Date().toISOString() }); renderDiscussion(demoDiscussion) } else { await api.post('/learning/lessons/' + l.id + '/discussion', { body: newQuestion.value.trim() }); renderDiscussion(await api.get('/learning/lessons/' + l.id + '/discussion')) } newQuestion.value = ''; toast('پرسش ثبت شد.') } catch (e) { toast(e.message, 'danger') }
     } }),
     discussionHost,
   ))
   p.append(h('div', { class: 'space-y-4' },
     h('a', { href: '#/learn', class: 'inline-flex items-center gap-2 text-sm font-bold text-brand hover:underline' }, icon('arrow-right', 'size-4'), 'بازگشت به فهرست آموزش‌ها'),
     h('section', { class: 'rounded-2xl border border-brand/20 bg-gradient-to-l from-brand/15 to-panel p-4 sm:p-6' },
-      h('p', { class: 'text-xs font-bold text-brand' }, 'جلسه ' + faDigits(String((CORE_SESSIONS.indexOf(session) + 1) || 1)) + ' · ' + session.title),
-      h('h1', { class: 'mt-2 text-xl font-black sm:text-2xl' }, l.title),
+      h('p', { class: 'text-xs font-bold text-brand' }, 'جلسه ' + faDigits(String((session.index ?? 0) + 1)) + ' · ' + session.title),
+      h('h1', { class: 'mt-2 text-xl font-black sm:text-2xl' }, lessonTitle),
       h('p', { class: 'mt-2 text-sm leading-7 text-muted' }, l.summary || session.subtitle),
       h('div', { class: 'mt-3 flex flex-wrap gap-2 text-xs text-muted' }, badge('متن آموزشی', 'muted'), badge('صوت و ویدئو', 'muted'), badge('تمرین و ابزار', 'muted'), h('span', { class: 'self-center' }, icon('clock', 'size-3 inline-block ml-1'), 'حدود ' + faDigits(String(l.duration_estimate || 20)) + ' دقیقه')),
     ),
@@ -282,7 +282,7 @@ function renderLesson(lesson) {
       ),
     ),
   ))
-  if (!lesson.demo) api.get('/learning/lessons/' + l.id + '/discussion').then(renderDiscussion).catch(e => { discussionHost.innerHTML = ''; discussionHost.append(alertBox('warning', 'دریافت پرسش و پاسخ ممکن نشد: ' + e.message)) })
+  if (lesson.demo) renderDiscussion(demoDiscussion)\n  else api.get('/learning/lessons/' + l.id + '/discussion').then(renderDiscussion).catch(e => { discussionHost.innerHTML = ''; discussionHost.append(alertBox('warning', 'دریافت پرسش و پاسخ ممکن نشد: ' + e.message)) })
 }
 
 // ————— یادداشت‌ها —————
