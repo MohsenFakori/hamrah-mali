@@ -137,12 +137,9 @@ $st->execute([$adminMobile]);
 $adminId = null;
 if (!$st->fetch()) {
     $adminId = Uuid::v4();
-    $pdo->prepare('INSERT INTO users (id, mobile, password_hash, display_name, status, mobile_verified_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)')
-        ->execute([$adminId, $adminMobile, password_hash($adminPassword, PASSWORD_BCRYPT, ['cost' => 12]), 'مدیر همراه مالی', 'active', gmdate('c'), gmdate('c'), gmdate('c')]);
+    $pdo->prepare('INSERT INTO users (id, mobile, password_hash, account_type, display_name, status, mobile_verified_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)')
+        ->execute([$adminId, $adminMobile, password_hash($adminPassword, PASSWORD_BCRYPT, ['cost' => 12]), 'admin', 'مدیر همراه مالی', 'active', gmdate('c'), gmdate('c'), gmdate('c')]);
     RbacService::assignRole($adminId, 'super_admin');
-    $free = $pdo->query("SELECT id FROM plans WHERE code='free'")->fetch();
-    $pdo->prepare('INSERT INTO subscriptions (id, user_id, plan_id, status, starts_at, source, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)')
-        ->execute([Uuid::v4(), $adminId, $free['id'], 'active', gmdate('c'), 'system', gmdate('c'), gmdate('c')]);
     echo "admin created: {$adminMobile} (رمز از ADMIN_PASSWORD env)\n";
 }
 
@@ -153,7 +150,7 @@ $st->execute([$demoMobile]);
 if (!$st->fetch()) {
     $demoId = Uuid::v4();
     $pdo->prepare('INSERT INTO users (id, mobile, password_hash, display_name, status, mobile_verified_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)')
-        ->execute([$demoId, $demoMobile, password_hash('Demo@12345', PASSWORD_BCRYPT, ['cost' => 12]), 'کاربر نمونه', 'active', gmdate('c'), gmdate('c'), gmdate('c')]);
+        ->execute([$demoId, $demoMobile, password_hash('Demo@12345', PASSWORD_BCRYPT, ['cost' => 12]), 'user', 'کاربر نمونه', 'active', gmdate('c'), gmdate('c'), gmdate('c')]);
     $free = $pdo->query("SELECT id FROM plans WHERE code='free'")->fetch();
     $pdo->prepare('INSERT INTO subscriptions (id, user_id, plan_id, status, starts_at, source, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)')
         ->execute([Uuid::v4(), $demoId, $free['id'], 'active', gmdate('c'), 'system', gmdate('c'), gmdate('c')]);
