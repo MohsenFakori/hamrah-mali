@@ -97,7 +97,8 @@ route('#/admin/login', () => {
     event.preventDefault()
     const form = event.currentTarget
     const data = new FormData(form)
-    const mobile = String(data.get('mobile') || '').replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/\\D/g, '')
+    const mobileRaw = String(data.get('mobile') || '').replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/\D/g, '')
+    const mobile = mobileRaw.startsWith('98') ? '0' + mobileRaw.slice(2) : mobileRaw
     const password = String(data.get('password') || '')
     const submit = form.querySelector('button[type="submit"]')
     submit.disabled = true
