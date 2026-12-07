@@ -53,6 +53,7 @@ final class RbacService
         // نقش‌های آغازین پیشنهادی PRD 4.2
         $roles = [
             'super_admin' => ['نام: مدیر کل', 'همه مجوزها'],
+            'admin' => ['مدیر سامانه', array_values(array_filter(array_keys(self::PERMISSIONS), static fn(string $p): bool => $p !== 'admin.roles.manage'))],
             'content_admin' => ['مدیر محتوا', ['admin.content.manage', 'admin.learning.manage', 'admin.dashboard.view']],
             'product_admin' => ['مدیر محصول/مالی', ['admin.pyramid.manage', 'admin.plans.manage', 'admin.reports.view', 'admin.dashboard.view']],
             'support_agent' => ['پشتیبان', ['admin.support.manage', 'admin.dashboard.view']],
