@@ -21,7 +21,7 @@ npm run build                                    # خروجی dist/ بدون CDN
 # تست جامع (فاز ۱۸) — ۴۳ assertion
 php tests/run_all.php
 ```
-**کاربران seed**: مدیر `09120000000 / Admin@12345` · نمونه `09121111111 / Demo@12345` · OTP در APP_ENV=development در response (فیلد dev_otp).
+**حساب‌های اولیه**: حساب مدیر با `ADMIN_MOBILE` و `ADMIN_PASSWORD` از `backend/.env` ساخته می‌شود؛ حساب نمونه‌ی کاربری دیگر به‌صورت خودکار seed نمی‌شود. برای ساخت مدیران بعدی، `ADMIN_INVITE_CODE` را در همان فایل تنظیم کنید. ورود مدیر از `#/admin/login` و ثبت‌نام دعوت‌نامه‌ای از `#/admin/register` انجام می‌شود. حساب کاربری عادی از `#/auth/login` و `#/auth/register` استفاده می‌کند.
 
 ## ساختار
 ```
@@ -35,7 +35,7 @@ tests                   run_all.php — unit+integration
 ```
 
 ## نقشه API (خلاصه — کامل: docs/openapi.yaml)
-auth: POST register/login/otp.request/otp.login/recover/logout · me: GET/PATCH me, PUT password, GET sessions/permissions · sync: POST push/resolve, GET pull · finance: POST cash-flow, GET cash-flows/snapshot/categories/emergency-fund/debt-risk, PUT essential-expense · pyramid: GET levels/current, POST assess · goals: CRUD + decision/allocations/budget-compare · learning: GET paths/lessons, POST progress/exercises/checkmit · reports: GET + forecast/excel/pdf · notifications/feedback/support · search · admin×20 (RBAC).
+auth: POST register/login/admin.register/admin.login/otp.request/otp.login/recover/logout · me: GET/PATCH me, PUT password, GET sessions/permissions · sync: POST push/resolve, GET pull · finance: POST cash-flow, GET cash-flows/snapshot/categories/emergency-fund/debt-risk, PUT essential-expense · pyramid: GET levels/current, POST assess · goals: CRUD + decision/allocations/budget-compare · learning: GET paths/lessons, POST progress/exercises/checkmit · reports: GET + forecast/excel/pdf · notifications/feedback/support · search · admin×20 (RBAC).
 
 ## محدوده‌های مستند (PRD بخش ۱۲/۱۶)
 انتقال وجه بین حساب‌ها غیرفعال · ایمیل اختیاری فقط برای بازیابی · پرداخت/درگاه خارج · PWA خارج · محتوای کامل پنج جلسه از CMS بارگذاری می‌شود (PDFها پیوست نبود).
