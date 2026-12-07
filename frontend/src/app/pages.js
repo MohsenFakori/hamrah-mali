@@ -261,7 +261,7 @@ function renderHome(snap, assessment, learningPaths = []) {
               ? badge('سطح ' + faDigits(assessment.level_order || '؟') + ' از ۷', 'brand')
               : badge('در انتظار ارزیابی', 'warning'),
           ),
-          h('div', { class: 'mx-auto mt-4 w-full max-w-[390px] rounded-2xl bg-white/[.025] px-2 py-3 sm:px-4' },
+          h('div', { class: 'pyramid-frame mx-auto mt-4 w-full max-w-[440px] rounded-2xl px-3 py-4 sm:px-5 sm:py-5' },
             pyramidSvg({ currentOrder: assessment?.level_order || 0, onSelect: () => navigate('#/status') }),
           ),
           assessment?.level_name
@@ -358,7 +358,7 @@ function renderStatus(snap, current) {
               h('p', { class: 'mt-2 text-[10px] leading-6 text-muted' }, assessment.explanation || ''),
             )
           : alertBox('warning', 'برای تعیین سطح، اطلاعات کافی نیست. سطح پیش‌فرض پایین‌ترین در نظر گرفته نمی‌شود.'),
-        h('div', { class: 'mt-4' }, pyramidSvg({ currentOrder: assessment?.level_order || 0 })),
+        h('div', { class: 'pyramid-frame mt-4 rounded-2xl px-3 py-4 sm:px-5 sm:py-5' }, pyramidSvg({ currentOrder: assessment?.level_order || 0 })),
         h('button', { class: 'mt-4 h-10 w-full rounded-xl gradient-brand text-xs font-bold', onclick: async () => {
           try {
             const res = await api.post('/pyramid/assess')
