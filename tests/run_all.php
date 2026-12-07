@@ -167,34 +167,34 @@ $resp = (new HamrahMali\Core\Kernel())->handle($req);
 check('RBAC: کاربر عادی 403', $resp->status() === 403);
 
 // یک حساب واحد می‌تواند هم‌زمان مجوز کاربری و مدیریتی داشته باشد.
-$adminRoleId = HamrahMali\Core\\Uuid::v4();
+$adminRoleId = HamrahMali\Core\Uuid::v4();
 $adminRoleCode = 'test_workspace_admin';
 $pdo->prepare('INSERT INTO roles (id, code, name, description, scope, is_system, created_at, updated_at) VALUES (?,?,?,?,?,0,?,?)')
     ->execute([$adminRoleId, $adminRoleCode, 'مدیر آزمایشی', 'نقش تست محیط مشترک', 'global', gmdate('c'), gmdate('c')]);
 foreach (['admin.dashboard.view', 'admin.roles.manage'] as $permissionCode) {
-    $permissionId = HamrahMali\Core\\Uuid::v4();
+    $permissionId = HamrahMali\Core\Uuid::v4();
     $pdo->prepare('INSERT INTO permissions (id, code, description, created_at) VALUES (?,?,?,?)')
         ->execute([$permissionId, $permissionCode, 'مجوز تست', gmdate('c')]);
     $pdo->prepare('INSERT INTO role_permissions (role_id, permission_id) VALUES (?,?)')
         ->execute([$adminRoleId, $permissionId]);
 }
 $accountId = $loginData['user']['id'];
-HamrahMali\Modules\\Access\\RbacService::assignRole($accountId, $adminRoleCode);
-HamrahMali\Modules\\Access\\RbacService::assignRole($accountId, $adminRoleCode);
+HamrahMali\Modules\Access\RbacService::assignRole($accountId, $adminRoleCode);
+HamrahMali\Modules\Access\RbacService::assignRole($accountId, $adminRoleCode);
 $roleCount = $pdo->prepare('SELECT COUNT(*) FROM user_roles WHERE user_id = ? AND role_id = ?');
 $roleCount->execute([$accountId, $adminRoleId]);
 check('RBAC: تخصیص تکراری نقش idempotent است', (int)$roleCount->fetchColumn() === 1);
 
-$req = new HamrahMali\Core\\Request('GET', '/api/v1/me/permissions', [], [], [], $authHeaders);
-$resp = (new HamrahMali\Core\\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/me/permissions', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
 $accessData = json_decode($resp->body(), true)['data'] ?? [];
 check('هویت مشترک: نقش و مجوز مدیر در حساب کاربر برگردانده می‌شود', ($accessData['is_admin'] ?? false) === true && count($accessData['roles'] ?? []) === 1);
 
-$req = new HamrahMali\Core\\Request('GET', '/api/v1/admin/roles', [], [], [], $authHeaders);
-$resp = (new HamrahMali\Core\\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/admin/roles', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
 check('هویت مشترک: همان توکن به API مدیریت دسترسی دارد', $resp->status() === 200);
-$req = new HamrahMali\Core\\Request('GET', '/api/v1/me', [], [], [], $authHeaders);
-$resp = (new HamrahMali\Core\\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/me', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
 check('هویت مشترک: همان توکن به API کاربری نیز دسترسی دارد', $resp->status() === 200);
 
 // sync: idempotency + conflict از طریق Kernel
