@@ -14,7 +14,7 @@ use HamrahMali\Core\Uuid;
  */
 final class LearningService
 {
-    public static function publishedPaths(): array
+    public static function publishedPaths(string $userId): array
     {
         $pdo = Database::pdo();
         $paths = $pdo->query(
@@ -28,6 +28,22 @@ final class LearningService
                 $st2 = $pdo->prepare("SELECT id, title, lesson_type, duration_estimate, required_level_id, sort_order, status, release_at FROM lessons WHERE module_id=? AND status='published' ORDER BY sort_order");
                 $st2->execute([$mod['id']]);
                 $mod['lessons'] = $st2->fetchAll();
+
+                // وضعیت مشاهده/پیشرفت درس‌ها برای نمایش دعوت آموزشی در داشبورد
+                $lessonIds = array_column($mod['lessons'], 'id');
+                $progressByLesson = [];
+                if ($lessonIds) {
+                    $placeholders = implode(',', array_fill(0, count($lessonIds), '?'));
+                    $progressQuery = $pdo->prepare("SELECT lesson_id, status FROM user_lesson_progress WHERE user_id=? AND lesson_id IN ($placeholders)");
+                    $progressQuery->execute(array_merge([$userId], $lessonIds));
+                    foreach ($progressQuery->fetchAll() as $progressRow) {
+                        $progressByLesson[$progressRow['lesson_id']] = $progressRow['status'];
+                    }
+                }
+                foreach ($mod['lessons'] as &$lesson) {
+                    $lesson['progress_status'] = $progressByLesson[$lesson['id']] ?? 'not_started';
+                }
+                unset($lesson);
             }
         }
         return $paths;
