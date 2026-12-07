@@ -2,6 +2,7 @@
 const routes = []
 let notFound = null
 let currentCleanup = null
+let beforeRender = null
 
 export function route(pattern, handler, opts = {}) {
   const normalizedPattern = pattern.replace(/^#/, '').replace(/\/$/, '') || '/'
@@ -9,6 +10,7 @@ export function route(pattern, handler, opts = {}) {
 }
 
 export function setNotFound(fn) { notFound = fn }
+export function setBeforeRender(fn) { beforeRender = fn }
 
 export async function start() {
   window.addEventListener('hashchange', () => render())
@@ -33,7 +35,10 @@ function match(pattern, path) {
 
 export async function render() {
   const path = (location.hash || '#/').replace(/^#/, '') || '/'
-  document.body.classList.toggle('auth-mode', path.startsWith('/auth'))
+  const adminRoute = path.startsWith('/admin')
+  document.body.classList.toggle('admin-mode', adminRoute)
+  document.body.classList.toggle('auth-mode', path.startsWith('/auth') || path === '/admin/login' || path === '/admin/register')
+  if (beforeRender) await beforeRender(path)
   if (currentCleanup) { try { currentCleanup() } catch { /* noop */ } currentCleanup = null }
   for (const r of routes) {
     const params = match(r.pattern, path)
