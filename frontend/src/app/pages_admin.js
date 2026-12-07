@@ -7,6 +7,7 @@ import { faDigits, dateLabel, tomanToRial, formatAmountInput, money } from '../l
 import { card, statTile, badge, button, emptyState, alertBox, loadingRow, toast, field, input, select, tableScroll } from '../components/ui.js'
 
 const page = () => document.getElementById('page')
+let currentAccess = null
 
 async function requireAdmin() {
   const token = localStorage.getItem('hm_token')
@@ -14,6 +15,7 @@ async function requireAdmin() {
   try {
     const access = await api.get('/me/permissions')
     if (!access.is_admin) { navigate('#/admin/login'); return false }
+    currentAccess = access
     return true
   } catch (error) {
     if (error.status === 401) {
@@ -42,7 +44,7 @@ const ADMIN_NAV = [
 ]
 
 function adminShell(content) {
-  mountAdminShell(content)
+  mountAdminShell(content, currentAccess)
 }
 
 // ————— ورود مستقل محیط مدیریت با همان حساب و نشست مشترک —————
