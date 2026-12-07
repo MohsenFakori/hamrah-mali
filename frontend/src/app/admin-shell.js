@@ -1,5 +1,6 @@
 // پوسته مستقل محیط مدیریت — هدر، ناوبری و رنگ‌بندی روشن
 import { h, icon } from '../lib/dom.js'
+import { api, clearToken } from '../lib/api.js'
 
 const NAV = [
   ['#/admin', 'داشبورد', 'layout-dashboard'],
@@ -53,6 +54,7 @@ export function mountAdminShell(content, access = null) {
         h('div', { class: 'flex items-center gap-2' },
           h('span', { class: 'hidden rounded-full bg-blue-50 px-3 py-1.5 text-[11px] font-semibold text-blue-700 sm:inline-flex' }, 'مدیر سامانه'),
           h('a', { href: '#/home', class: 'rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50' }, 'محیط کاربری'),
+          h('button', { id: 'admin-logout', type: 'button', class: 'rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-500 hover:bg-slate-50' }, 'خروج از حساب'),
         ),
       ),
     ),
@@ -74,5 +76,13 @@ export function mountAdminShell(content, access = null) {
     h('footer', { class: 'mx-auto max-w-[1600px] px-6 pb-6 text-[10px] text-slate-400' }, 'همراه مالی · محیط مدیریت'),
   )
   root.append(frame)
+  root.querySelector('#admin-logout')?.addEventListener('click', async () => {
+    try { await api.post('/auth/logout', {}) } catch { /* نشست منقضی یا قطع ارتباط؛ پاک‌سازی محلی همچنان لازم است. */ }
+    clearToken()
+    localStorage.removeItem('hm_token')
+    localStorage.removeItem('hm_device')
+    localStorage.removeItem('hm_user')
+    location.hash = '#/auth/login'
+  })
   return document.getElementById('page')
 }
