@@ -23,8 +23,11 @@ async function request(method, path, body, opts = {}) {
     err.network = true
     throw err
   }
+  // پاسخ 204 برای عملیات بدون بدنه معتبر است.
+  if (res.status === 204) return null
+
   let data = null
-  try { data = await res.json() } catch { /* empty */ }
+  try { data = await res.json() } catch { /* پاسخ JSON معتبر نبود */ }
   if (!res.ok || (data && data.success === false)) {
     const err = new Error(data?.error?.message || 'خطای نامشخص سرور')
     err.code = data?.error?.code
@@ -33,7 +36,18 @@ async function request(method, path, body, opts = {}) {
     if (data?.error?.details) err.fieldErrors = data.error.details
     throw err
   }
-  return data?.data
+
+  // تمام endpointهای این پروژه باید envelope استاندارد Response::success را برگردانند.
+  // از برگرداندن undefined جلوگیری می‌کنیم تا خطای واقعی API واضح بماند.
+  if (!data || typeof data !== 'object' || data.success !== true || !Object.prototype.hasOwnProperty.call(data, 'data')) {
+    const err = new Error(`پاسخ نامعتبر از سرور برای ${method} ${path}. انتظار می‌رفت پاسخ JSON شامل success=true و data باشد.`)
+    err.code = 'INVALID_API_ENVELOPE'
+    err.status = res.status
+    err.response = data
+    throw err
+  }
+
+  return data.data
 }
 
 export const api = {
