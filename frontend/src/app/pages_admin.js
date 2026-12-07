@@ -16,6 +16,22 @@ async function requireAdmin() {
     const access = await api.get('/me/permissions')
     if (!access.is_admin) { navigate('#/admin/login'); return false }
     currentAccess = access
+    if (location.hash === '#/admin' && !access.permissions.includes('admin.dashboard.view')) {
+      const firstAllowed = [
+        ['admin.users.manage', '#/admin/users'],
+        ['admin.roles.manage', '#/admin/roles'],
+        ['admin.plans.manage', '#/admin/plans'],
+        ['admin.settings.manage', '#/admin/flags'],
+        ['admin.content.manage', '#/admin/contents'],
+        ['admin.pyramid.manage', '#/admin/pyramid'],
+        ['admin.notifications.manage', '#/admin/notifications'],
+        ['admin.support.manage', '#/admin/support'],
+        ['admin.reports.view', '#/admin/reports'],
+        ['admin.audit.view', '#/admin/audit'],
+      ].find(([permission]) => access.permissions.includes(permission))
+      navigate(firstAllowed ? firstAllowed[1] : '#/home')
+      return false
+    }
     return true
   } catch (error) {
     if (error.status === 401) {
