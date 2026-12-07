@@ -1,16 +1,86 @@
 // app/pages_admin.js — پنل مدیریت کامل (فاز ۱۳/۱۴) با همان زبان طراحی UI Kit
 import { h, icon } from '../lib/dom.js'
 import { route, navigate } from './router.js'
-import { api } from '../lib/api.js'
+import { api, setToken } from '../lib/api.js'
 import { faDigits, dateLabel, tomanToRial, formatAmountInput, money } from '../lib/fmt.js'
 import { card, statTile, badge, button, emptyState, alertBox, loadingRow, toast, field, input, select, tableScroll } from '../components/ui.js'
 
 const page = () => document.getElementById('page')
 
 function requireAdmin() {
-  const token = localStorage.getItem('hm_token')
-  if (!token) { navigate('#/auth/login'); return false }
+  const token = localStorage.getItem('hm_admin_token')
+  if (!token) { navigate('#/admin/login'); return false }
+  setToken(token)
   return true
+}
+
+function saveAdminSession(data) {
+  setToken(data.token)
+  localStorage.setItem('hm_admin_token', data.token)
+  localStorage.setItem('hm_admin_user', JSON.stringify(data.user || {}))
+}
+
+function adminAuthPage(register = false) {
+  const p = page()
+  p.innerHTML = ''
+  const mobileEl = input({ type: 'tel', inputmode: 'tel', placeholder: 'شماره موبایل' })
+  const nameEl = input({ placeholder: 'نام نمایشی' })
+  const passwordEl = input({ type: 'password', placeholder: 'رمز عبور' })
+  const inviteEl = input({ placeholder: 'کد دعوت مدیر' })
+  const submit = async () => {
+    try {
+      const payload = {
+        mobile: mobileEl.value.replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))),
+        password: passwordEl.value,
+      }
+      if (register) {
+        payload.display_name = nameEl.value
+        payload.invite_code = inviteEl.value
+      }
+      const result = await api.post(register ? '/auth/admin/register' : '/auth/admin/login', payload)
+      saveAdminSession(result)
+      toast(register ? 'حساب مدیریتی ایجاد شد.' : 'ورود مدیر با موفقیت انجام شد.')
+      navigate('#/admin')
+    } catch (e) {
+      toast(e.message, 'danger')
+    }
+  }
+  p.append(h('div', { class: 'admin-auth flex min-h-[80vh] items-center justify-center p-4' },
+    h('div', { class: 'w-full max-w-md' },
+      h('div', { class: 'mb-5 text-center' },
+        h('div', { class: 'mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-blue-600 text-white shadow-lg' }, icon('landmark', 'size-7')),
+        h('h1', { class: 'text-xl font-black' }, 'همراه مالی | مدیریت'),
+        h('p', { class: 'mt-2 text-xs text-muted' }, register ? 'ایجاد حساب مدیریتی با دعوت‌نامه معتبر' : 'ورود به فضای مستقل مدیریت سامانه'),
+      ),
+      h('section', { class: 'admin-auth-card rounded-2xl border p-6 shadow-xl' },
+        h('h2', { class: 'text-base font-bold' }, register ? 'عضویت مدیر' : 'ورود مدیر'),
+        h('div', { class: 'mt-4 space-y-3' },
+          field('شماره موبایل', mobileEl),
+          register ? field('نام نمایشی', nameEl) : null,
+          field('رمز عبور', passwordEl),
+          register ? field('کد دعوت', inviteEl) : null,
+          button(register ? 'ایجاد حساب مدیر' : 'ورود به پنل مدیریت', { onclick: submit }),
+          h('p', { class: 'text-center text-[11px] text-muted' },
+            register
+              ? h('span', {}, 'حساب دارید؟ ', h('a', { href: '#/admin/login', class: 'font-bold text-blue-700' }, 'ورود مدیر'))
+              : h('span', {}, 'دعوت‌نامه دارید؟ ', h('a', { href: '#/admin/register', class: 'font-bold text-blue-700' }, 'عضویت مدیر')),
+          ),
+          h('a', { href: '#/auth/login', class: 'block text-center text-[10px] text-muted hover:text-blue-700' }, 'ورود به حساب کاربری عادی'),
+        ),
+      ),
+    ),
+  ))
+}
+
+route('#/admin/login', () => adminAuthPage(false))
+route('#/admin/register', () => adminAuthPage(true))
+
+async function logoutAdmin() {
+  await api.post('/auth/logout').catch(() => {})
+  setToken(null)
+  localStorage.removeItem('hm_admin_token')
+  localStorage.removeItem('hm_admin_user')
+  navigate('#/admin/login')
 }
 
 const ADMIN_NAV = [
@@ -31,20 +101,32 @@ const ADMIN_NAV = [
 function adminShell(content) {
   const p = page()
   p.innerHTML = ''
-  p.append(h('div', { class: 'grid gap-4 lg:grid-cols-[220px_1fr]' },
-    h('aside', { class: 'lg:sticky lg:top-20 self-start' },
-      h('div', { class: 'glass rounded-2xl p-3' },
-        h('a', { href: '#/home', class: 'mb-2 flex items-center gap-2 rounded-xl px-3 py-2 text-[10px] text-muted hover:bg-white/5' }, icon('arrow-right', 'size-3'), 'بازگشت به اپ کاربر'),
-        h('div', { class: 'space-y-1' },
-          ...ADMIN_NAV.map(([href, label, ic]) => h('a', {
-            href,
-            class: 'flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] text-muted hover:bg-white/5 hover:text-white' + (location.hash === href ? ' tab-active' : ''),
-          }, icon(ic, 'size-4'), label),
+  p.append(h('div', { class: 'admin-shell min-h-[80vh]' },
+    h('header', { class: 'admin-header mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white px-4 py-3 shadow-sm' },
+      h('div', { class: 'flex items-center gap-3' },
+        h('span', { class: 'grid size-10 place-items-center rounded-xl bg-blue-600 text-white' }, icon('landmark', 'size-5')),
+        h('div', {},
+          h('b', { class: 'block text-sm' }, 'همراه مالی'),
+          h('span', { class: 'text-[10px] text-muted' }, 'پنل مدیریت سامانه'),
         ),
       ),
+      h('div', { class: 'flex items-center gap-2' },
+        h('span', { class: 'hidden text-[10px] text-muted sm:inline' }, 'فضای مستقل مدیر'),
+        button('خروج', { style: 'secondary', onclick: logoutAdmin }),
+      ),
     ),
+    h('div', { class: 'admin-layout grid gap-4 lg:grid-cols-[230px_minmax(0,1fr)]' },
+      h('aside', { class: 'admin-sidebar rounded-2xl border bg-white p-3 shadow-sm' },
+        h('p', { class: 'mb-2 px-3 text-[10px] font-bold text-muted' }, 'مدیریت سامانه'),
+        h('nav', { class: 'admin-nav flex gap-1 overflow-x-auto lg:flex-col' },
+          ...ADMIN_NAV.map(([href, label, ic]) => h('a', {
+            href,
+            class: 'flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-[11px] text-muted hover:bg-blue-50 hover:text-blue-700' + (location.hash === href ? ' tab-active' : ''),
+          }, icon(ic, 'size-4'), label)),
+        ),
+      ),
+      h('main', { class: 'min-w-0 space-y-4' }, content),
     ),
-    h('div', { class: 'min-w-0 space-y-4' }, content),
   ))
 }
 
