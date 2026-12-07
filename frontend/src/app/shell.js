@@ -19,7 +19,7 @@ export function mount(el) {
   mountEl = el
   document.body.classList.remove('admin-mode')
   el.innerHTML = ''
-  const app = h('div', { class: 'mx-auto max-w-[1440px] px-4 pb-24 sm:px-7' })
+  const app = h('div', { class: 'mx-auto max-w-[1480px] px-4 pb-24 sm:px-7 md:pb-8' })
   let content = null
 
   // هدر
@@ -42,9 +42,27 @@ export function mount(el) {
     offlineBanner(),
   ))
 
-  contentEl = h('main', { id: 'page', class: 'min-h-[50vh]' })
+  // چیدمان دسکتاپ: سایدبار واقعی در کنار محتوای اصلی؛ موبایل از bottom nav استفاده می‌کند.
+  const workspace = h('div', { class: 'grid min-w-0 gap-5 md:grid-cols-[220px_minmax(0,1fr)] md:gap-7' })
+  const desktopNav = h('aside', { class: 'hidden md:block', 'aria-label': 'منوی اصلی' },
+    h('div', { class: 'sticky top-24 rounded-2xl border border-white/10 bg-card/80 p-3 shadow-xl shadow-black/10 backdrop-blur-xl' },
+      h('div', { class: 'mb-3 px-3 pt-2 pb-3' },
+        h('p', { class: 'text-[10px] font-bold tracking-wider text-muted' }, 'فضای کاربری'),
+        h('p', { class: 'mt-1 text-xs text-subtle' }, 'مدیریت امور مالی شما'),
+      ),
+      h('div', { class: 'space-y-1' },
+        ...NAV.map((n) => navItem(n, true)),
+        navItem({ hash: '#/more', label: 'بیشتر', ic: 'menu' }, true),
+      ),
+      h('div', { class: 'mt-4 border-t border-white/10 pt-3' },
+        h('a', { href: '#/settings', class: 'flex items-center gap-3 rounded-xl px-3 py-3 text-xs text-muted transition hover:bg-white/5 hover:text-white' }, icon('settings', 'size-4'), 'تنظیمات'),
+      ),
+    ),
+  )
+  contentEl = h('main', { id: 'page', class: 'min-h-[50vh] min-w-0' })
   content = contentEl
-  app.append(contentEl)
+  workspace.append(desktopNav, contentEl)
+  app.append(workspace)
 
   // bottom nav موبایل — PRD 5.3: ۵ آیتم
   app.append(h('nav', { class: 'fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-ink/90 backdrop-blur-xl md:hidden', 'aria-label': 'ناوبری اصلی' },
@@ -55,20 +73,32 @@ export function mount(el) {
       ),
     ),
   ))
-  // دسکتاپ nav
-  app.append(h('nav', { class: 'fixed right-0 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-1 rounded-2xl glass p-2 md:flex', 'aria-label': 'ناوبری اصلی' },
-    ...NAV.map((n) => h('a', { href: n.hash, class: 'flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-muted hover:bg-white/5 hover:text-white' }, icon(n.ic, 'size-4'), n.label)),
-    h('a', { href: '#/more', class: 'flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-muted hover:bg-white/5 hover:text-white' }, icon('menu', 'size-4'), 'بیشتر'),
-  ))
-
   el.append(app)
+  updateActiveNavigation()
+  window.addEventListener('hashchange', updateActiveNavigation)
   onStatus(() => updateSyncBadge())
   loadWorkspaceAccess()
 }
 
-function navItem(n) {
-  return h('a', { href: n.hash, class: 'flex flex-1 flex-col items-center gap-1 rounded-xl px-2 py-1.5 text-[9px] text-muted hover:text-white', 'aria-label': n.label },
-    icon(n.ic, 'size-5'), n.label)
+function navItem(n, desktop = false) {
+  return h('a', {
+    href: n.hash,
+    class: desktop
+      ? 'app-nav-link flex items-center gap-3 rounded-xl px-3 py-3 text-xs text-muted transition hover:bg-white/5 hover:text-white'
+      : 'app-nav-link flex flex-1 flex-col items-center gap-1 rounded-xl px-2 py-1.5 text-[9px] text-muted hover:text-white',
+    'aria-label': n.label,
+  }, icon(n.ic, desktop ? 'size-[18px]' : 'size-5'), n.label)
+}
+
+function updateActiveNavigation() {
+  const current = (location.hash || '#/home').split('?')[0]
+  document.querySelectorAll('.app-nav-link').forEach((link) => {
+    const active = link.getAttribute('href') === current
+    link.classList.toggle('tab-active', active)
+    link.classList.toggle('text-brand', active)
+    if (active) link.setAttribute('aria-current', 'page')
+    else link.removeAttribute('aria-current')
+  })
 }
 
 let syncBadgeEl = null
