@@ -161,10 +161,36 @@ $req = new HamrahMali\Core\Request('POST', '/api/v1/finance/cash-flow', [], ['pe
 $resp = (new HamrahMali\Core\Kernel())->handle($req);
 check('ثبت جریان نقدی', $resp->status() === 200);
 
+// تفکیک نشست‌ها: حساب مدیر فقط با دعوت‌نامه ایجاد می‌شود.
+$_ENV['ADMIN_INVITE_CODE'] = 'test-admin-invite-secret-2026';
+RbacService::seedRoles();
+$adminResult = \\HamrahMali\\Modules\\Identity\\AuthService::registerAdmin(
+    '09150000008',
+    'StrongAdminPassword@2026',
+    'مدیر تست',
+    $_ENV['ADMIN_INVITE_CODE']
+);
+$adminToken = $adminResult['token'] ?? '';
+check('ثبت‌نام مدیر با دعوت‌نامه و توکن', $adminToken !== '');
+check('نوع حساب مدیر جدا از کاربر', ($adminResult['user']['account_type'] ?? '') === 'admin');
+
 // RBAC: کاربر عادی نباید به پنل مدیریت دسترسی داشته باشد
 $req = new HamrahMali\Core\Request('GET', '/api/v1/admin/dashboard', [], [], [], $authHeaders);
 $resp = (new HamrahMali\Core\Kernel())->handle($req);
-check('RBAC: کاربر عادی 403', $resp->status() === 403);
+check('جداسازی: توکن کاربر در API مدیریت 403', $resp->status() === 403);
+
+$adminHeaders = ['content-type' => 'application/json', 'authorization' => 'Bearer ' . $adminToken];
+$req = new HamrahMali\\Core\\Request('GET', '/api/v1/admin/dashboard', [], [], [], $adminHeaders);
+$resp = (new HamrahMali\\Core\\Kernel())->handle($req);
+check('مدیر دعوت‌شده به داشبورد مدیریت دسترسی دارد', $resp->status() === 200);
+
+$req = new HamrahMali\\Core\\Request('GET', '/api/v1/me', [], [], [], $adminHeaders);
+$resp = (new HamrahMali\\Core\\Kernel())->handle($req);
+check('جداسازی: توکن مدیر در API کاربری 403', $resp->status() === 403);
+
+$expectedUsers = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE account_type='user' AND deleted_at IS NULL")->fetchColumn();
+$adminDashboard = json_decode((new HamrahMali\\Core\\Kernel())->handle(new HamrahMali\\Core\\Request('GET', '/api/v1/admin/dashboard', [], [], [], $adminHeaders))->body(), true)['data'] ?? [];
+check('آمار کاربران پنل، حساب مدیر را نمی‌شمارد', (int)($adminDashboard['users_total'] ?? -1) === $expectedUsers);
 
 // sync: idempotency + conflict از طریق Kernel
 $accId = HamrahMali\Core\Uuid::v4();
