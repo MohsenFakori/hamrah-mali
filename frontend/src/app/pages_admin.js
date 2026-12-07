@@ -133,7 +133,7 @@ route('#/admin', async () => {
 
 // ————— کاربران —————
 route('#/admin/users', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   const qEl = input({ placeholder: 'جست‌وجو موبایل/نام…', class: 'mt-2 h-10 w-full rounded-xl border border-line bg-panel px-3 text-xs' })
@@ -177,7 +177,7 @@ function statusBadge(s) {
 
 // ————— نقش‌ها —————
 route('#/admin/roles', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -199,7 +199,7 @@ route('#/admin/roles', async () => {
 
 // ————— پلن‌ها —————
 route('#/admin/plans', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -222,7 +222,7 @@ route('#/admin/plans', async () => {
 
 // ————— Feature Flags —————
 route('#/admin/flags', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -255,7 +255,7 @@ route('#/admin/flags', async () => {
 
 // ————— CMS —————
 route('#/admin/contents', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -275,7 +275,7 @@ route('#/admin/contents', async () => {
 
 // ————— قواعد هرم —————
 route('#/admin/pyramid', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -307,7 +307,7 @@ route('#/admin/pyramid', async () => {
 
 // ————— نرخ ارز —————
 route('#/admin/rates', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -330,7 +330,7 @@ route('#/admin/rates', async () => {
 
 // ————— اعلان هدفمند —————
 route('#/admin/notifications', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -352,7 +352,7 @@ route('#/admin/notifications', async () => {
 
 // ————— پشتیبانی/بازخورد —————
 route('#/admin/support', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -391,7 +391,7 @@ route('#/admin/support', async () => {
 
 // ————— گزارش مدیریتی —————
 route('#/admin/reports', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
@@ -420,7 +420,7 @@ route('#/admin/reports', async () => {
 
 // ————— Audit —————
 route('#/admin/audit', async () => {
-  if (!requireAdmin()) return
+  if (!(await requireAdmin())) return
   page().innerHTML = ''
   page().append(loadingRow())
   try {
