@@ -58,7 +58,7 @@ final class AuthService
     public static function registerAdmin(string $mobile, string $password, ?string $displayName, string $inviteCode): array
     {
         $configuredCode = (string)($_ENV['ADMIN_INVITE_CODE'] ?? getenv('ADMIN_INVITE_CODE') ?: '');
-        if ($configuredCode === '' || !hash_equals($configuredCode, $inviteCode)) {
+        if ($configuredCode === '' || $configuredCode === 'Replace-With-A-Long-Random-Invitation-Secret' || !hash_equals($configuredCode, $inviteCode)) {
             throw HttpException::forbidden('کد دعوت معتبر نیست یا ثبت‌نام مدیران غیرفعال است.');
         }
         if (strlen($password) < 12) {
