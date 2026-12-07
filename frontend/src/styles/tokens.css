@@ -103,3 +103,8 @@ body.admin-mode input:focus,
 body.admin-mode select:focus,
 body.admin-mode textarea:focus { outline-color: rgba(37,99,235,.25); border-color: #2563eb !important; }
 body.admin-mode .admin-shell main#page { min-height: 65vh; }
+
+
+/* SVG هرم رشد مالی */
+.financial-pyramid { display: block; width: 100%; height: auto; min-height: 260px; overflow: visible; }
+.financial-pyramid .pyramid-layer { vector-effect: non-scaling-stroke; }
