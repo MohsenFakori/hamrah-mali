@@ -315,7 +315,7 @@ function renderSalvationJourney(snap, journeyData = {}) {
   const goals = Array.isArray(journeyData.goals) ? journeyData.goals : []
   const budgetItems = journeyData.budgetCompare?.items || []
   const inventoryCount = Number(counts.accounts || 0) + Number(counts.assets || 0)
-  const budgetReady = Boolean(cf.period_key) && budgetItems.length > 0 && inventoryCount > 0
+  const budgetReady = Boolean(cf.period_key) && inventoryCount > 0
   const bufferReady = Number(ef.months_covered_x100 || 0) >= 300
   const budgetReviewed = budgetItems.length > 0 && budgetItems.every((item) => Number(item.actual || 0) <= Number(item.planned || 0))
   const assetListReady = Number(counts.assets || 0) > 0
@@ -323,7 +323,7 @@ function renderSalvationJourney(snap, journeyData = {}) {
   const incomeReady = Number(cf.income || 0) > Number(cf.expense || 0)
 
   const steps = [
-    { title: 'بودجه‌بندی و فهرست دارایی', detail: 'یک ماه مالی، بودجه دسته‌ای و دارایی‌ها/حساب‌ها را ثبت کن.', done: budgetReady, href: '#/entry', action: 'تکمیل بودجه و اطلاعات', note: budgetReady ? 'بودجه و اطلاعات پایه ثبت شده‌اند.' : 'برای شروع، ثبت ماه مالی، بودجه و فهرست دارایی‌ها لازم است.' },
+    { title: 'بودجه‌بندی و فهرست دارایی', detail: 'درآمد و هزینه ماهانه را ثبت کن و فهرست دارایی‌ها و حساب‌ها را کامل کن.', done: budgetReady, href: '#/entry', action: 'ثبت اطلاعات مالی', note: budgetReady ? 'اطلاعات پایه جریان نقدی و دست‌کم یک دارایی یا حساب ثبت شده‌اند.' : 'برای شروع، درآمد و هزینه ماهانه و فهرست دارایی‌ها/حساب‌ها را ثبت کن.' },
     { title: 'ساخت ضربه‌گیر اقتصادی', detail: 'هدف حداقل، پوشش سه ماه هزینه ضروری است.', done: bufferReady, href: '#/emergency-fund', action: 'برنامه ضربه‌گیر', note: bufferReady ? 'حداقل سه ماه هزینه ضروری پوشش داده شده است.' : 'پوشش فعلی: ' + months(ef.months_covered_x100 || 0) + '؛ هدف اولیه سه ماه است.' },
     { title: 'نشتی‌یابی و کنترل هزینه‌ها', detail: 'هزینه واقعی را با بودجه دسته‌ای مقایسه کن.', done: budgetReviewed, href: '#/entry', action: 'بازبینی هزینه‌ها', note: !budgetItems.length ? 'برای بررسی انحراف هزینه‌ها، ابتدا بودجه دسته‌ای و هزینه‌های تفکیک‌شده لازم است.' : budgetReviewed ? 'در داده‌های مقایسه‌شده، عبور از سقف بودجه دیده نمی‌شود.' : 'در یک یا چند دسته، هزینه واقعی از بودجه ثبت‌شده بیشتر است.' },
     { title: 'به‌روزرسانی سبد دارایی', detail: 'ارزش روز دارایی‌های غیرنقدی را بازبینی کن.', done: assetListReady, href: '#/assets', action: 'بازبینی دارایی‌ها', note: assetListReady ? 'دارایی ثبت شده است؛ ارزش روز آن را دوره‌ای بازبینی کن.' : 'هنوز دارایی غیرحسابی ثبت نشده است.' },
