@@ -416,9 +416,11 @@ route('#/settings', async () => {
     )),
     card('خروج از حساب', h('button', { class: 'h-10 w-full rounded-xl border border-danger/40 text-xs text-danger hover:bg-danger/10', onclick: async () => {
       await api.post('/auth/logout').catch(() => {})
-      localStorage.clear()
+      setToken(null)
+      localStorage.removeItem('hm_token')
+      localStorage.removeItem('hm_device')
+      localStorage.removeItem('hm_user')
       location.hash = '#/auth/login'
-      location.reload()
     } }, 'خروج در این دستگاه')),
   ))
 })
