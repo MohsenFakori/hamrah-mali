@@ -85,9 +85,41 @@ function renderReports(rep, to) {
       })(),
     )),
   ))
+  p.append(card('آموزش مرتبط', h('div', { class: 'flex flex-wrap items-center justify-between gap-3' },
+    h('div', {}, h('b', { class: 'text-sm' }, 'نشتی‌گیری مالی و سرمایه‌گذاری اصولی'), h('p', { class: 'mt-1 text-sm leading-6 text-muted' }, 'در این جلسه‌ها یاد می‌گیری داده‌های مالی را تحلیل کنی و تصمیم‌ها را با توجه به هدف و ریسک بگیری.')),
+    h('a', { href: '#/learn', class: 'rounded-xl border border-brand/30 bg-brand/10 px-4 py-2.5 text-sm font-bold text-brand' }, 'مشاهده آموزش‌ها'),
+  )))
 }
 
-// ————— یادگیری (فاز ۱۱) —————
+// ————— محیط یادگیری —————
+const CORE_SESSIONS = [
+  { title: 'بیداری مالی', subtitle: 'دیدن واقعیت مالی، بدون قضاوت و فرار', description: 'تصویر روشنی از وضعیت امروزت بساز؛ درآمد، هزینه، بدهی و دارایی را بشناس و نقطه شروع مسیر را مشخص کن.', duration: '۶۰ تا ۹۰ دقیقه', icon: 'sunrise', tools: [{ title: 'ثبت اطلاعات مالی', href: '#/entry' }, { title: 'حساب‌ها و دارایی‌ها', href: '#/accounts' }, { title: 'وضعیت مالی من', href: '#/status' }], lessons: ['نقطه شروع: مواجهه با واقعیت مالی', 'تهیه تصویر کامل از وضعیت مالی'] },
+  { title: 'روان‌شناسی ثروت', subtitle: 'شناخت باورها و رفتارهای مالی', description: 'رابطه ذهنی خودت با پول را بررسی کن؛ الگوهای تصمیم‌گیری، هیجان‌ها و باورهایی را بشناس که بر انتخاب‌های مالی اثر می‌گذارند.', duration: '۶۰ تا ۹۰ دقیقه', icon: 'brain', tools: [{ title: 'یادداشت‌های مالی', href: '#/notes' }, { title: 'هدف‌های مالی', href: '#/goals' }], lessons: ['باورهای پنهان درباره پول', 'رفتار، هیجان و تصمیم مالی'] },
+  { title: 'نشتی‌گیری مالی', subtitle: 'پیداکردن نشتی‌ها و آزادکردن منابع', description: 'هزینه‌ها را بررسی کن، مخارج کم‌ارزش را پیدا کن و برای جریان نقدی خودت یک برنامه قابل اجرا بساز.', duration: '۹۰ تا ۱۲۰ دقیقه', icon: 'scan-search', tools: [{ title: 'ثبت درآمد و هزینه', href: '#/entry' }, { title: 'گزارش‌های مالی', href: '#/reports' }], lessons: ['ردیابی هزینه‌ها و کشف نشتی‌ها', 'طراحی برنامه کنترل هزینه'] },
+  { title: 'افزایش درآمد', subtitle: 'ساخت ظرفیت درآمدی و مازاد پایدار', description: 'توانمندی‌ها و فرصت‌های درآمدی را ارزیابی کن و یک برنامه واقع‌بینانه برای افزایش درآمد و ایجاد مازاد ماهانه بنویس.', duration: '۶۰ تا ۹۰ دقیقه', icon: 'trending-up', tools: [{ title: 'هدف‌های مالی', href: '#/goals' }, { title: 'جریان نقدی', href: '#/entry' }], lessons: ['ارزیابی ظرفیت درآمدی', 'برنامه اقدام برای رشد درآمد'] },
+  { title: 'سرمایه‌گذاری اصولی', subtitle: 'رشد دارایی با شناخت ریسک و افق زمانی', description: 'پیش از انتخاب ابزار سرمایه‌گذاری، هدف، افق زمانی، نقدشوندگی و تحمل ریسک را روشن کن و اصول تنوع‌بخشی را بیاموز.', duration: '۹۰ تا ۱۲۰ دقیقه', icon: 'chart-no-axes-combined', tools: [{ title: 'فهرست دارایی‌ها', href: '#/assets' }, { title: 'گزارش وضعیت مالی', href: '#/reports' }], lessons: ['هدف‌گذاری و شناخت ریسک', 'اصول ساخت سبد دارایی'] },
+]
+const DEMO_LESSONS = {
+  'demo-session-1': { title: 'نقطه شروع: مواجهه با واقعیت مالی', summary: 'اولین قدم برای تغییر وضعیت مالی، دیدن دقیق نقطه‌ای است که امروز در آن قرار داری.', body: 'در این درس یاد می‌گیری به‌جای حدس‌زدن یا قضاوت‌کردن درباره وضعیت مالی، داده‌های واقعی را کنار هم قرار دهی.\n\nدرآمد، هزینه، بدهی و دارایی چهار بخش اصلی تصویر مالی تو هستند. تا زمانی که این تصویر روشن نباشد، تصمیم‌های بعدی بر پایه حدس و احساس گرفته می‌شوند.\n\n**تمرین:** اطلاعات مالی فعلی خودت را در همراه مالی ثبت کن و موارد نامشخص را یادداشت کن.', media: [{ type: 'audio', title: 'فایل صوتی درس اول', meta: 'نمونه نمایشی · ۸ دقیقه' }, { type: 'video', title: 'ویدئوی معرفی مسیر مالی', meta: 'نمونه نمایشی · ۴ دقیقه' }, { type: 'image', title: 'نقشه چهار بخش وضعیت مالی', meta: 'تصویر آموزشی نمونه' }], files: ['کاربرگ ثبت وضعیت مالی', 'چک‌لیست شروع مسیر'] },
+  'demo-session-2': { title: 'باورهای پنهان درباره پول', summary: 'باورها و تجربه‌های گذشته می‌توانند بدون آنکه متوجه باشیم تصمیم‌های مالی امروزمان را شکل دهند.', body: 'در این درس، باورهای آموخته‌شده درباره پول را شناسایی می‌کنی و تفاوت میان واقعیت، برداشت شخصی و واکنش هیجانی را می‌آموزی.\n\n**تمرین:** سه جمله‌ای را که درباره پول زیاد با خودت تکرار می‌کنی بنویس و شواهد موافق و مخالف هرکدام را بررسی کن.', media: [{ type: 'audio', title: 'روایت صوتی: داستان‌های ذهنی ما درباره پول', meta: 'نمونه نمایشی · ۱۲ دقیقه' }], files: ['کاربرگ بازنگری باورهای مالی'] },
+  'demo-session-3': { title: 'ردیابی هزینه‌ها و کشف نشتی‌ها', summary: 'هزینه‌های کوچک و تکرارشونده را ببین و بدون سخت‌گیری غیرواقعی، الگوی خرج‌کردن را اصلاح کن.', body: 'نشتی مالی همیشه به معنی خرید بزرگ نیست. گاهی مجموعه‌ای از هزینه‌های کوچک، تکراری یا فراموش‌شده بخش مهمی از جریان نقدی را مصرف می‌کند.\n\n**تمرین:** هزینه‌های یک ماه را دسته‌بندی کن؛ سپس هر مورد را از نظر ضرورت، ارزش دریافتی و امکان جایگزینی بررسی کن.', media: [{ type: 'audio', title: 'راهنمای صوتی نشتی‌یابی', meta: 'نمونه نمایشی · ۱۰ دقیقه' }, { type: 'image', title: 'نمونه جدول بررسی هزینه‌ها', meta: 'تصویر آموزشی نمونه' }], files: ['جدول نشتی‌یابی هزینه‌ها', 'چک‌لیست بازبینی اشتراک‌ها و پرداخت‌های تکراری'] },
+  'demo-session-4': { title: 'ارزیابی ظرفیت درآمدی', summary: 'مهارت‌ها، زمان، شبکه ارتباطی و فرصت‌های قابل تبدیل به درآمد را شناسایی کن.', body: 'افزایش درآمد فقط به کار بیشتر وابسته نیست. باید منابع ارزش‌آفرینی، مسئله‌ای که می‌توانی حل کنی و مخاطبی که حاضر است برای آن ارزش پرداخت کند را بشناسی.\n\n**تمرین:** سه مسیر احتمالی برای افزایش درآمد بنویس و آن‌ها را بر اساس زمان، هزینه شروع، ریسک و ظرفیت رشد مقایسه کن.', media: [{ type: 'audio', title: 'فایل صوتی طراحی مسیر درآمدی', meta: 'نمونه نمایشی · ۹ دقیقه' }], files: ['کاربرگ فرصت‌های درآمدی'] },
+  'demo-session-5': { title: 'هدف‌گذاری و شناخت ریسک سرمایه‌گذاری', summary: 'پیش از انتخاب دارایی، هدف و افق زمانی را مشخص کن و ریسک را درست بشناس.', body: 'سرمایه‌گذاری اصولی از انتخاب یک دارایی خاص شروع نمی‌شود؛ از شناخت هدف، زمان موردنیاز، نیاز نقدینگی و ظرفیت تحمل زیان آغاز می‌شود.\n\n**تمرین:** برای یک هدف مالی، افق زمانی و میزان نوسانی را که می‌توانی تحمل کنی مشخص کن. این تمرین توصیه خرید یا فروش هیچ دارایی نیست.', media: [{ type: 'video', title: 'مبانی ریسک و تنوع‌بخشی', meta: 'نمونه نمایشی · ۷ دقیقه' }, { type: 'audio', title: 'مرور صوتی مفاهیم سرمایه‌گذاری', meta: 'نمونه نمایشی · ۱۱ دقیقه' }], files: ['کاربرگ هدف و افق سرمایه‌گذاری'] },
+}
+function normalizeLearningPaths(paths) {
+  const modules = (paths || []).flatMap((path) => path.modules || [])
+  return CORE_SESSIONS.map((session, index) => {
+    const mod = modules[index]
+    const lessons = (mod?.lessons || []).map((lesson, lessonIndex) => ({
+      ...lesson,
+      displayTitle: session.lessons[lessonIndex] || lesson.title,
+      href: '#/learn/lesson/' + lesson.id,
+      demo: false,
+    }))
+    if (!lessons.length) lessons.push({ id: 'demo-session-' + (index + 1), title: session.lessons[0], displayTitle: session.lessons[0], href: '#/learn/lesson/demo-session-' + (index + 1), demo: true, progress_status: 'not_started' })
+    return { ...session, module: mod, lessons, index }
+  })
+}
 route('#/learn', async () => {
   if (!requireAuth()) return
   renderLoading()
@@ -100,31 +132,64 @@ route('#/learn', async () => {
 function renderLearn(paths) {
   const p = page()
   p.innerHTML = ''
-  p.append(h('div', { class: 'grid gap-4 lg:grid-cols-[1fr_1fr]' },
-    card('نقشه راه یادگیری', h('div', { class: 'space-y-3' },
-      ...paths.flatMap((path) => (path.modules || []).map((mod) => h('div', { class: 'flex gap-3' },
-        h('div', { class: 'grid size-8 shrink-0 place-items-center rounded-xl bg-violet/15 text-violet' }, icon('play', 'size-4')),
-        h('div', { class: 'flex-1 border-b border-line pb-3' },
-          h('b', { class: 'text-xs' }, mod.title),
-          h('p', { class: 'mt-1 text-[10px] leading-5 text-muted' }, mod.description || ''),
-          h('div', { class: 'mt-2 flex flex-wrap gap-2' },
-            ...(mod.lessons || []).map((l) => h('a', { href: `#/learn/lesson/${l.id}`, class: 'rounded-lg glass px-2.5 py-1 text-[10px] text-muted hover:text-white' }, l.title)),
-          ),
+  const sessions = normalizeLearningPaths(paths)
+  const totalLessons = sessions.reduce((sum, s) => sum + s.lessons.length, 0)
+  const completed = sessions.reduce((sum, s) => sum + s.lessons.filter((l) => l.progress_status === 'completed').length, 0)
+  const firstLesson = sessions[0]?.lessons[0]
+  p.append(h('div', { class: 'space-y-5' },
+    h('section', { class: 'overflow-hidden rounded-2xl border border-brand/20 bg-gradient-to-l from-brand/20 via-violet/10 to-panel p-5 sm:p-7' },
+      h('div', { class: 'flex flex-wrap items-start justify-between gap-4' },
+        h('div', { class: 'max-w-2xl' },
+          badge('مسیر اصلی یادگیری', 'brand'),
+          h('h1', { class: 'mt-3 text-2xl font-black sm:text-3xl' }, 'از آگاهی مالی تا آزادی مالی'),
+          h('p', { class: 'mt-2 text-sm leading-7 text-muted' }, 'پنج جلسه اصلی برای شناخت وضعیت مالی، اصلاح رفتار، مدیریت منابع، افزایش درآمد و تصمیم‌گیری آگاهانه درباره سرمایه‌گذاری.'),
+          h('div', { class: 'mt-4 flex flex-wrap gap-3 text-xs text-muted' }, h('span', {}, icon('clipboard-list', 'size-4 inline-block ml-1'), '۵ جلسه اصلی'), h('span', {}, icon('file-chart-column', 'size-4 inline-block ml-1'), 'آموزش متن و صوت، همراه با ویدئو و فایل'), h('span', {}, icon('life-buoy', 'size-4 inline-block ml-1'), 'پرسش و پاسخ جمعی')),
         ),
-      ))),
-    )),
-    card('ادامه یادگیری', h('div', {},
-      h('div', { class: 'overflow-hidden rounded-xl border border-line' },
-        h('div', { class: 'h-28 bg-gradient-to-br from-violet/30 via-brand/20 to-cta/20 p-4' },
-          h('span', { class: 'rounded-full bg-black/20 px-2 py-1 text-[9px]' }, 'مسیر اصلی'),
-          h('div', { class: 'mt-6 text-base font-black' }, 'از آگاهی مالی تا آزادی مالی'),
-        ),
-        h('div', { class: 'p-4' },
-          h('p', { class: 'text-xs leading-6 text-muted' }, 'مسیر پنج‌جلسه همراه مالی: شناخت وضعیت، جریان نقدی، خروج از بدهی، امنیت مالی و انباشت ثروت. آموزش‌ها آزادانه قابل مشاهده‌اند؛ ابزارهای اجرایی به وضعیت شما متصل می‌شوند.'),
-          button('شروع جلسه اول', { onclick: () => { const first = paths[0]?.modules?.[0]?.lessons?.[0]; if (first) navigate(`#/learn/lesson/${first.id}`) } }),
+        h('div', { class: 'min-w-[150px] rounded-xl border border-white/10 bg-black/10 p-4' },
+          h('div', { class: 'text-3xl font-black tabular-nums' }, faDigits(String(completed)) + ' / ' + faDigits(String(totalLessons))),
+          h('p', { class: 'mt-1 text-xs text-muted' }, 'درس تکمیل‌شده'),
+          h('div', { class: 'mt-3 h-2 overflow-hidden rounded-full bg-black/20' }, h('div', { class: 'h-full rounded-full bg-success', style: 'width:' + (totalLessons ? completed / totalLessons * 100 : 0) + '%' })),
+          firstLesson ? h('a', { href: firstLesson.href, class: 'mt-3 inline-flex text-xs font-bold text-brand hover:underline' }, 'شروع یادگیری ', icon('landmark', 'size-3')) : null,
         ),
       ),
-    )),
+    ),
+    h('div', { class: 'grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(260px,.8fr)]' },
+      h('section', { class: 'space-y-3' },
+        h('div', { class: 'flex items-center justify-between' }, h('h2', { class: 'text-lg font-black' }, 'فهرست مطالب دوره'), badge('۵ جلسه', 'muted')),
+        ...sessions.map((session) => h('article', { id: 'session-' + (session.index + 1), class: 'rounded-2xl border border-line bg-panel/70 p-4 sm:p-5' },
+          h('div', { class: 'flex items-start gap-3' },
+            h('div', { class: 'grid size-11 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand' }, icon(session.icon, 'size-5')),
+            h('div', { class: 'min-w-0 flex-1' },
+              h('div', { class: 'flex flex-wrap items-center gap-2' }, h('h3', { class: 'text-base font-extrabold' }, faDigits(String(session.index + 1)) + '. ' + session.title), badge(session.duration, 'muted')),
+              h('p', { class: 'mt-1 text-xs font-semibold text-brand' }, session.subtitle),
+              h('p', { class: 'mt-2 text-sm leading-7 text-muted' }, session.description),
+            ),
+          ),
+          h('div', { class: 'mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3' },
+            h('span', { class: 'text-xs text-muted' }, 'سرفصل‌های این جلسه'),
+            h('a', { href: '#/learn/lesson/demo-session-' + (session.index + 1), class: 'rounded-lg bg-violet/10 px-3 py-2 text-xs font-bold text-violet hover:bg-violet/15' }, 'پیش‌نمایش نمونه درس'),
+          ),
+          h('div', { class: 'space-y-2' },
+            ...session.lessons.map((lesson, i) => h('a', { href: lesson.href, class: 'flex items-center gap-3 rounded-xl p-3 transition hover:bg-white/5' },
+              h('span', { class: 'grid size-8 shrink-0 place-items-center rounded-lg bg-white/5 text-muted' }, icon(lesson.progress_status === 'completed' ? 'check-circle-2' : 'play-circle', 'size-4')),
+              h('span', { class: 'min-w-0 flex-1' }, h('b', { class: 'block text-sm' }, lesson.displayTitle), h('small', { class: 'mt-1 block text-xs text-muted' }, 'درس ' + faDigits(String(i + 1)) + ' · متن، صوت و منابع تکمیلی')),
+              icon('landmark', 'size-4 text-muted'),
+            )),
+          ),
+        )),
+      ),
+      h('aside', { class: 'space-y-4' },
+        card('ابزارهای همراه یادگیری', h('div', { class: 'space-y-3' },
+          h('p', { class: 'text-sm leading-7 text-muted' }, 'ابزارهای مالی در کنار آموزش قرار گرفته‌اند تا آموخته‌ها را همان‌جا به عمل تبدیل کنی.'),
+          ...[{ title: 'ثبت اطلاعات مالی', href: '#/entry', icon: 'notebook-pen' }, { title: 'حساب‌ها و دارایی‌ها', href: '#/accounts', icon: 'wallet' }, { title: 'هدف‌های مالی', href: '#/goals', icon: 'target' }, { title: 'گزارش‌ها', href: '#/reports', icon: 'chart-no-axes-combined' }].map(t => h('a', { href: t.href, class: 'flex items-center gap-3 rounded-xl border border-line p-3 hover:border-brand/40' }, icon(t.icon, 'size-4 text-brand'), h('span', { class: 'flex-1 text-sm font-bold' }, t.title), icon('target', 'size-3 text-muted'))),
+        )),
+        card('یادگیری فقط مطالعه نیست', h('div', { class: 'space-y-2 text-sm leading-7 text-muted' },
+          h('p', {}, 'هر جلسه شامل محتوای آموزشی و فعالیت‌های عملی است.'),
+          h('p', {}, 'فایل‌های صوتی و تصویری، کاربرگ‌ها و چک‌لیست‌ها در همان درس قرار می‌گیرند.'),
+          h('p', {}, 'پرسش‌ها و پاسخ‌ها زیر درس می‌مانند تا همه اعضا از تجربه یکدیگر استفاده کنند.'),
+        )),
+      ),
+    ),
   ))
 }
 
@@ -132,8 +197,17 @@ route('#/learn/lesson/:id', async (params) => {
   if (!requireAuth()) return
   renderLoading()
   try {
-    const lesson = await api.get(`/learning/lessons/${params.id}`)
-    renderLesson(lesson)
+    if (DEMO_LESSONS[params.id]) {
+      const index = Number(params.id.split('-').at(-1)) - 1
+      renderLesson({ lesson: { id: params.id, title: DEMO_LESSONS[params.id].title, summary: DEMO_LESSONS[params.id].summary, body: DEMO_LESSONS[params.id].body, duration_estimate: 20 }, progress: { status: 'not_started' }, locked: false, exercises: [], checklists: [], demo: true, session: CORE_SESSIONS[index], sample: DEMO_LESSONS[params.id] })
+      return
+    }
+    const lesson = await api.get('/learning/lessons/' + params.id)
+    const paths = await api.get('/learning/paths').catch(() => [])
+    const sessions = normalizeLearningPaths(paths)
+    const session = sessions.find(s => s.lessons.some(l => l.id === params.id)) || sessions[0]
+    const sample = DEMO_LESSONS['demo-session-' + ((session.index ?? 0) + 1)]
+    renderLesson({ ...lesson, session, sample })
   } catch (e) { errorPage(e.message) }
 })
 
@@ -141,48 +215,91 @@ function renderLesson(lesson) {
   const p = page()
   p.innerHTML = ''
   const l = lesson.lesson
-  if (!lesson.locked && (!lesson.progress || lesson.progress.status === 'not_started')) {
-    api.post(`/learning/lessons/${l.id}/progress`, { status: 'in_progress' }).catch(() => {})
+  if (!lesson.demo && !lesson.locked && (!lesson.progress || lesson.progress.status === 'not_started')) {
+    api.post('/learning/lessons/' + l.id + '/progress', { status: 'in_progress' }).catch(() => {})
   }
-  p.append(h('div', { class: 'space-y-4' },
-    card(l.title, h('div', { class: 'space-y-3' },
-      lesson.locked ? alertBox('warning', 'برای باز شدن این درس، درس‌های پیش‌نیاز را کامل کنید.') : null,
-      h('div', { class: 'text-xs leading-7 text-muted', html: (l.body || l.summary || 'محتوای درس پس از بارگذاری از CMS تکمیل می‌شود.').replace(/\n/g, '<br>') }),
-      h('div', { class: 'flex items-center gap-2 text-[10px] text-muted' },
-        icon('clock', 'size-3'), 'زمان تقریبی: ' + faDigits(String(l.duration_estimate || 15)) + ' دقیقه',
-      ),
-      h('div', { class: 'flex gap-2' },
-        button('تکمیل درس', { onclick: async () => {
-          await api.post(`/learning/lessons/${l.id}/progress`, { status: 'completed' }).catch((e) => toast(e.message, 'danger'))
-          toast('درس تکمیل شد.')
-          navigate('#/learn')
-        } }, 'تکمیل درس'),
-        button('ادامه بعدی', { style: 'secondary', onclick: () => navigate('#/learn') }),
-      ),
-    )),
-    (lesson.exercises || []).length ? card('تمرین‌ها', h('div', { class: 'space-y-3' },
-      ...lesson.exercises.map((ex) => h('div', { class: 'rounded-xl glass-lite p-3' },
-        h('b', { class: 'text-xs' }, ex.title),
-        h('p', { class: 'mt-1 text-[10px] leading-5 text-muted' }, ex.instructions || 'دستورالعمل تمرین'),
-        h('textarea', { class: 'mt-2 w-full rounded-xl border border-line bg-panel p-2 text-[11px]', rows: '3', placeholder: 'پاسخ/یادداشت شما…' }),
-        button('ارسال پاسخ', { onclick: async (ev) => {
-          const ta = ev.target.closest('.rounded-xl').querySelector('textarea')
-          try {
-            await api.post(`/learning/exercises/${ex.id}/submit`, { response: { text: ta.value } })
-            toast('پاسخ تمرین ثبت شد.')
-          } catch (e) { toast(e.message, 'danger') }
-        } }),
-      )),
-    )) : null,
-    (lesson.checklists || []).length ? card('چک‌لیست', h('div', { class: 'space-y-2' },
-      ...lesson.checklists.flatMap((cl) => (cl.items || []).map((it) => {
-        const cb = h('input', { type: 'checkbox', class: 'size-4 accent-blue-500', onchange: async (e) => {
-          await api.post(`/learning/checklist-items/${it.id}/toggle`, { completed: e.target.checked }).catch((err) => toast(err.message, 'danger'))
-        } })
-        return h('label', { class: 'flex items-center justify-between rounded-xl glass-lite p-2.5 text-[10px]' }, h('span', {}, it.label), cb)
-      })),
-    )) : null,
+  const session = lesson.session || CORE_SESSIONS[0]
+  const relatedTools = session.tools || []
+  const sample = lesson.sample || {}
+  const selectedLesson = (session.lessons || []).find(item => item.id === l.id)
+  const lessonTitle = selectedLesson?.displayTitle || l.title
+  const hasPublishedBody = Boolean(l.body && !l.body.includes('محتوای کامل پس از بارگذاری') && !l.body.startsWith('خلاصه جلسه'))
+  const bodyText = hasPublishedBody ? l.body : (sample.body || l.body || l.summary || 'محتوای کامل این درس پس از بارگذاری متن اصلی منتشر می‌شود.')
+  const body = h('div', { class: 'prose-learning text-sm leading-8 text-muted', html: bodyText.replace(/\n/g, '<br>') })
+  const mediaItems = sample.media || []
+  const fileItems = sample.files || []
+  const discussionHost = h('div', { class: 'space-y-3' }, loadingRow('در حال دریافت گفت‌وگوی این درس…'))
+  let demoDiscussion = [
+    { id: 'demo-q1', parent_id: null, author_name: 'کاربر نمونه', body: 'برای شروع ثبت وضعیت مالی، اگر بعضی از مبلغ‌ها دقیق نباشند چه کار کنیم؟', created_at: '2026-12-01T10:00:00Z' },
+    { id: 'demo-a1', parent_id: 'demo-q1', author_name: 'کاربر نمونه دیگر', body: 'می‌توانی ابتدا برآورد واقع‌بینانه ثبت کنی و بعد از دسترسی به اطلاعات دقیق‌تر آن را اصلاح کنی.', created_at: '2026-12-01T12:00:00Z' },
+  ]
+  const renderDiscussion = (items) => {
+    discussionHost.innerHTML = ''
+    const questions = items.filter(item => !item.parent_id)
+    if (!questions.length) discussionHost.append(emptyState('هنوز پرسشی ثبت نشده است', 'اولین پرسش را مطرح کن تا گفت‌وگوی این درس شکل بگیرد.'))
+    questions.forEach(q => {
+      const replies = items.filter(item => item.parent_id === q.id)
+      const replyInput = h('textarea', { class: 'w-full rounded-xl border border-line bg-panel p-3 text-sm leading-6', rows: '2', placeholder: 'پاسخ خود را بنویس…' })
+      discussionHost.append(h('article', { class: 'rounded-xl border border-line bg-panel/60 p-4' },
+        h('div', { class: 'flex flex-wrap items-center justify-between gap-2' }, h('b', { class: 'text-sm' }, q.author_name || 'کاربر همراه مالی'), h('small', { class: 'text-xs text-muted' }, dateLabel(q.created_at))),
+        h('p', { class: 'mt-2 whitespace-pre-wrap text-sm leading-7' }, q.body),
+        ...replies.map(reply => h('div', { class: 'mt-3 mr-4 rounded-lg border-r-2 border-brand/40 bg-brand/5 p-3' },
+          h('div', { class: 'flex items-center justify-between gap-2' }, h('b', { class: 'text-xs' }, reply.author_name || 'کاربر همراه مالی'), h('small', { class: 'text-[11px] text-muted' }, dateLabel(reply.created_at))),
+          h('p', { class: 'mt-1 whitespace-pre-wrap text-sm leading-7 text-muted' }, reply.body),
+        )),
+        h('div', { class: 'mt-3 space-y-2' }, replyInput, button('ثبت پاسخ', { style: 'secondary', onclick: async () => {
+          if (!replyInput.value.trim()) return toast('متن پاسخ را بنویسید.', 'warning')
+          try { if (lesson.demo) { demoDiscussion.push({ id: 'demo-' + Date.now(), parent_id: q.id, author_name: 'شما · پیش‌نمایش', body: replyInput.value.trim(), created_at: new Date().toISOString() }); renderDiscussion(demoDiscussion) } else { await api.post('/learning/lessons/' + l.id + '/discussion', { parent_id: q.id, body: replyInput.value.trim() }); renderDiscussion(await api.get('/learning/lessons/' + l.id + '/discussion')) } toast('پاسخ ثبت شد.') } catch (e) { toast(e.message, 'danger') }
+        } })),
+      ))
+    })
+  }
+  const newQuestion = h('textarea', { class: 'w-full rounded-xl border border-line bg-panel p-3 text-sm leading-7', rows: '3', placeholder: 'پرسش خود را درباره محتوای این درس بنویس…' })
+  const discussion = card('پرسش و پاسخ کاربران', h('div', { class: 'space-y-4' },
+    h('p', { class: 'text-sm leading-7 text-muted' }, 'این گفت‌وگو عمومی است؛ همه کاربران همراه مالی می‌توانند پرسش‌ها و پاسخ‌ها را ببینند و مشارکت کنند.'),
+    newQuestion,
+    button('ثبت پرسش', { onclick: async () => {
+      if (!newQuestion.value.trim()) return toast('ابتدا متن پرسش را بنویسید.', 'warning')
+      try { if (lesson.demo) { demoDiscussion.push({ id: 'demo-' + Date.now(), parent_id: null, author_name: 'شما · پیش‌نمایش', body: newQuestion.value.trim(), created_at: new Date().toISOString() }); renderDiscussion(demoDiscussion) } else { await api.post('/learning/lessons/' + l.id + '/discussion', { body: newQuestion.value.trim() }); renderDiscussion(await api.get('/learning/lessons/' + l.id + '/discussion')) } newQuestion.value = ''; toast('پرسش ثبت شد.') } catch (e) { toast(e.message, 'danger') }
+    } }),
+    discussionHost,
   ))
+  p.append(h('div', { class: 'space-y-4' },
+    h('a', { href: '#/learn', class: 'inline-flex items-center gap-2 text-sm font-bold text-brand hover:underline' }, icon('landmark', 'size-4'), 'بازگشت به فهرست آموزش‌ها'),
+    h('section', { class: 'rounded-2xl border border-brand/20 bg-gradient-to-l from-brand/15 to-panel p-4 sm:p-6' },
+      h('p', { class: 'text-xs font-bold text-brand' }, 'جلسه ' + faDigits(String((session.index ?? 0) + 1)) + ' · ' + session.title),
+      h('h1', { class: 'mt-2 text-xl font-black sm:text-2xl' }, lessonTitle),
+      h('p', { class: 'mt-2 text-sm leading-7 text-muted' }, l.summary || session.subtitle),
+      h('div', { class: 'mt-3 flex flex-wrap gap-2 text-xs text-muted' }, badge('متن آموزشی', 'muted'), badge('صوت و ویدئو', 'muted'), badge('تمرین و ابزار', 'muted'), h('span', { class: 'self-center' }, icon('file-chart-column', 'size-3 inline-block ml-1'), 'حدود ' + faDigits(String(l.duration_estimate || 20)) + ' دقیقه')),
+    ),
+    h('div', { class: 'grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]' },
+      h('main', { class: 'space-y-4' },
+        card('متن درس', h('div', { class: 'space-y-4' }, body,
+          h('div', { class: 'rounded-xl border border-brand/15 bg-brand/5 p-4' }, h('b', { class: 'text-sm text-brand' }, 'تمرین این درس'), h('p', { class: 'mt-2 text-sm leading-7 text-muted' }, sample.summary || 'پس از مطالعه، نکته اصلی درس را در یک یا دو جمله برای خودت بنویس و یک اقدام کوچک انتخاب کن.')),
+        )),
+        mediaItems.length ? card('رسانه‌های آموزشی', h('div', { class: 'grid gap-3 sm:grid-cols-2' }, ...mediaItems.map(m => h('div', { class: 'rounded-xl border border-line bg-panel p-4' },
+          h('div', { class: 'flex items-center gap-2 text-brand' }, icon(m.type === 'audio' ? 'headphones' : m.type === 'video' ? 'video' : 'image', 'size-5'), h('b', { class: 'text-sm' }, m.title)),
+          h('p', { class: 'mt-2 text-xs text-muted' }, m.meta),
+          h('span', { class: 'mt-3 inline-flex rounded-lg bg-warning/10 px-2 py-1 text-[11px] text-warning' }, 'جایگاه نمونه · فایل واقعی بعداً بارگذاری می‌شود'),
+        )))) : card('رسانه‌های آموزشی', h('div', { class: 'grid gap-3 sm:grid-cols-3' }, ...['فایل صوتی','ویدئوی آموزشی','تصاویر و نمودارها'].map((x,i) => h('div', { class: 'rounded-xl border border-dashed border-line p-4 text-center text-sm text-muted' }, icon(i===0?'headphones':i===1?'video':'images','size-5 mx-auto mb-2'), x, h('p',{class:'mt-1 text-xs'} ,'محل بارگذاری محتوا'))))),
+        fileItems.length ? card('فایل‌ها و کاربرگ‌ها', h('div', { class: 'space-y-2' }, ...fileItems.map(f => h('div', { class: 'flex items-center gap-2 rounded-lg bg-panel p-3 text-sm' }, icon('notebook-pen','size-4 text-brand'), h('span',{},f), badge('نمونه','warning'))))) : null,
+        (lesson.exercises || []).length ? card('تمرین‌های تکمیلی', h('div', { class: 'space-y-3' }, ...lesson.exercises.map(ex => h('div', { class: 'rounded-xl bg-panel p-3' }, h('b',{class:'text-sm'},ex.title), h('p',{class:'mt-2 text-sm leading-7 text-muted'},ex.instructions||''), h('textarea',{class:'mt-3 w-full rounded-xl border border-line bg-panel p-3 text-sm',rows:'3',placeholder:'پاسخ و یادداشت شما…'}), button('ثبت تمرین',{style:'secondary',onclick:async ev=>{const ta=ev.target.closest('.rounded-xl').querySelector('textarea');try{await api.post('/learning/exercises/'+ex.id+'/submit',{response:{text:ta.value}});toast('تمرین ثبت شد.')}catch(e){toast(e.message,'danger')}}}))))) : null,
+        (lesson.checklists || []).length ? card('چک‌لیست اجرایی', h('div', { class: 'space-y-2' }, ...lesson.checklists.flatMap(cl => (cl.items||[]).map(it => h('label',{class:'flex items-center gap-3 rounded-xl bg-panel p-3 text-sm'},h('input',{type:'checkbox',class:'size-4 accent-blue-500',onchange:e=>api.post('/learning/checklist-items/'+it.id+'/toggle',{completed:e.target.checked}).catch(err=>toast(err.message,'danger'))}),it.label))))) : null,
+        discussion,
+        h('div', { class: 'flex flex-wrap gap-2' },
+          button('تکمیل این درس', { onclick: async () => { if (!lesson.demo) { try { await api.post('/learning/lessons/' + l.id + '/progress', { status: 'completed' }) } catch(e) { return toast(e.message, 'danger') } } toast('درس به‌عنوان تکمیل‌شده علامت خورد.'); navigate('#/learn') } }),
+          button('بازگشت به فهرست', { style: 'secondary', onclick: () => navigate('#/learn') }),
+        ),
+      ),
+      h('aside', { class: 'space-y-4' },
+        card('فهرست مطالب این جلسه', h('div', { class: 'space-y-2' }, ...session.lessons.map((item, i) => h('a', { href: item.href || '#/learn/lesson/demo-session-' + (session.index+1), class: 'flex items-center gap-2 rounded-lg p-2 text-sm hover:bg-white/5' }, icon('graduation-cap','size-4 text-brand'), h('span',{class:'flex-1'},item.displayTitle || item.title))))),
+        card('ابزارهای مرتبط با این درس', h('div', { class: 'space-y-2' }, ...relatedTools.map(t => h('a', { href:t.href, class:'flex items-center justify-between gap-2 rounded-xl border border-line p-3 text-sm hover:border-brand/40' }, h('span',{},t.title), icon('target','size-3 text-brand'))))),
+        card('پیشنهاد مطالعه', h('p', { class: 'text-sm leading-7 text-muted' }, 'پس از مطالعه این درس، تمرین را انجام بده و در صورت نیاز پرسشت را در گفت‌وگوی پایین صفحه مطرح کن.')),
+      ),
+    ),
+  ))
+  if (lesson.demo) renderDiscussion(demoDiscussion)
+  else api.get('/learning/lessons/' + l.id + '/discussion').then(renderDiscussion).catch(e => { discussionHost.innerHTML = ''; discussionHost.append(alertBox('warning', 'دریافت پرسش و پاسخ ممکن نشد: ' + e.message)) })
 }
 
 // ————— یادداشت‌ها —————

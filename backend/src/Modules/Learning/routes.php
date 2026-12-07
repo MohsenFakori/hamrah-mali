@@ -24,6 +24,23 @@ return function (\HamrahMali\Core\Router $router): void {
             return Response::success(LearningService::lessonDetail($req->params['id'], AuthContext::userId()));
         });
 
+        $r->get('/lessons/{id}/discussion', function (Request $req) use ($auth): Response {
+            $auth($req);
+            return Response::success(LearningService::lessonDiscussion($req->params['id']));
+        });
+
+        $r->post('/lessons/{id}/discussion', function (Request $req) use ($auth): Response {
+            $auth($req);
+            $body = trim((string)($req->input('body') ?? ''));
+            $parentId = $req->input('parent_id');
+            return Response::success(LearningService::addDiscussionPost(
+                AuthContext::userId(),
+                $req->params['id'],
+                $parentId !== null && $parentId !== '' ? (string)$parentId : null,
+                $body
+            ));
+        });
+
         $r->post('/lessons/{id}/progress', function (Request $req) use ($auth): Response {
             $auth($req);
             $status = (string)($req->input('status') ?? 'in_progress');
