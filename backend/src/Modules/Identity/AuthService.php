@@ -20,7 +20,7 @@ final class AuthService
     public static function register(string $mobile, string $password, ?string $displayName): array
     {
         $pdo = Database::pdo();
-        $st = $pdo->prepare('SELECT id, status FROM users WHERE mobile = ? AND account_type='user' AND account_type='user' AND account_type='user'');
+        $st = $pdo->prepare('SELECT id, status FROM users WHERE mobile = ?');
         $st->execute([$mobile]);
         if ($st->fetch()) {
             throw HttpException::conflict('این شماره موبایل قبلاً ثبت شده است. وارد شوید یا بازیابی را امتحان کنید.');
@@ -84,8 +84,8 @@ final class AuthService
     public static function requestOtp(string $mobile, string $purpose): array
     {
         $pdo = Database::pdo();
-        $st = $pdo->prepare('SELECT id, status FROM users WHERE mobile = ?');
-        $st->execute([$mobile]);
+        $st = $pdo->prepare('SELECT id, status FROM users WHERE mobile = ? AND account_type = ?');
+        $st->execute([$mobile, 'user']);
         $user = $st->fetch();
         if (!$user) {
             // افشای وجود حساب به‌صورت هدف规避 — پیام عمومی
