@@ -301,18 +301,7 @@ function renderHome(snap, assessment, learningPaths = [], journeyData = {}) {
           h('a', { href: '#/status', class: 'mt-3 inline-flex items-center gap-1 text-[10px] text-brand hover:underline' }, 'مشاهده معیارهای هرم ', icon('arrow-left', 'size-3 text-brand')),
         ),
 
-        showLearningPrompt
-          ? h('section', { class: 'rounded-2xl border border-violet/20 bg-violet/10 p-4 sm:p-5' },
-              h('div', { class: 'flex items-start gap-3' },
-                h('span', { class: 'grid size-10 shrink-0 place-items-center rounded-xl bg-violet/15 text-violet' }, icon('graduation-cap', 'size-5 text-violet')),
-                h('div', { class: 'min-w-0' },
-                  h('h2', { class: 'text-xs font-bold text-violet' }, 'مسیر یادگیری همراه مالی'),
-                  h('p', { class: 'mt-1 text-[10px] leading-6 text-muted' }, 'هنوز آموزش‌ها را شروع نکرده‌اید؟ با دیدن درس‌های همراه مالی، قدم‌به‌قدم دانش لازم برای تصمیم‌های مالی آگاهانه را به دست آورید.'),
-                  h('a', { href: '#/learn', class: 'mt-3 inline-flex items-center gap-2 rounded-xl gradient-brand px-4 py-2.5 text-[10px] font-bold text-white' }, 'شروع یادگیری ', icon('arrow-left', 'size-3')),
-                ),
-              ),
-            )
-          : null,
+
       ),
     ),
   ))
@@ -399,22 +388,22 @@ function nextActionCard(snap) {
   const ef = snap.emergency_fund
   if (ef.status === 'insufficient_data') {
     return h('div', {},
-      h('b', { class: 'text-xs' }, 'ثبت اولین داده ماهانه'),
-      h('p', { class: 'mt-1 text-[10px] leading-5 text-muted' }, 'برای شروع مسیر رشد، درآمد و هزینه این ماه را ثبت کنید.'),
-      h('a', { href: '#/entry', class: 'mt-3 block h-10 rounded-xl gradient-brand text-center text-xs font-bold leading-10' }, 'شروع ثبت'),
+      h('b', { class: 'text-sm' }, 'ثبت اولین داده ماهانه'),
+      h('p', { class: 'mt-1 text-sm leading-5 text-muted' }, 'برای شروع مسیر رشد، درآمد و هزینه این ماه را ثبت کنید.'),
+      h('a', { href: '#/entry', class: 'mt-3 block h-10 rounded-xl gradient-brand text-center text-sm font-bold leading-10' }, 'شروع ثبت'),
     )
   }
   if (snap.debt_risk.is_problem) {
     return h('div', {},
-      h('b', { class: 'text-xs' }, 'برنامه مدیریت بدهی'),
-      h('p', { class: 'mt-1 text-[10px] leading-5 text-muted' }, 'بر اساس تحلیل چندمعیاره، یک بدهی مشکل‌ساز شناسایی شده است. برنامه بازپرداخت بریزید.'),
-      h('a', { href: '#/liabilities', class: 'mt-3 block h-10 rounded-xl gradient-cta text-center text-xs font-bold leading-10 text-ink' }, 'مشاهده بدهی‌ها'),
+      h('b', { class: 'text-sm' }, 'برنامه مدیریت بدهی'),
+      h('p', { class: 'mt-1 text-sm leading-5 text-muted' }, 'بر اساس تحلیل چندمعیاره، یک بدهی مشکل‌ساز شناسایی شده است. برنامه بازپرداخت بریزید.'),
+      h('a', { href: '#/liabilities', class: 'mt-3 block h-10 rounded-xl gradient-cta text-center text-sm font-bold leading-10 text-ink' }, 'مشاهده بدهی‌ها'),
     )
   }
   return h('div', {},
-    h('b', { class: 'text-xs' }, 'تکمیل ضربه‌گیر اقتصادی'),
-    h('p', { class: 'mt-1 text-[10px] leading-5 text-muted' }, 'برای رسیدن به امنیت مالی، پوشش هزینه ضروری را به ۶ ماه برسانید. کسری فعلی: ' + money(ef.gap_to_recommended)),
-    h('a', { href: '#/emergency-fund', class: 'mt-3 block h-10 rounded-xl gradient-brand text-center text-xs font-bold leading-10' }, 'شروع برنامه‌ریزی'),
+    h('b', { class: 'text-sm' }, 'تکمیل ضربه‌گیر اقتصادی'),
+    h('p', { class: 'mt-1 text-sm leading-5 text-muted' }, 'برای رسیدن به امنیت مالی، پوشش هزینه ضروری را به ۶ ماه برسانید. کسری فعلی: ' + money(ef.gap_to_recommended)),
+    h('a', { href: '#/emergency-fund', class: 'mt-3 block h-10 rounded-xl gradient-brand text-center text-sm font-bold leading-10' }, 'شروع برنامه‌ریزی'),
   )
 }
 
