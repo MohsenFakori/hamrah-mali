@@ -11,7 +11,8 @@
 ## راه‌اندازی سریع
 ```bash
 # Backend (PHP 8.3+ با ext: pdo_sqlite, mbstring, bcmath, curl, openssl)
-cd backend && php database/seeds/seed.php       # شِما + seed idempotent
+cd backend && cp .env.example .env              # سپس ADMIN_PASSWORD و ADMIN_INVITE_CODE را تغییر دهید
+php database/seeds/seed.php                     # شِما + seed idempotent
 php -S 127.0.0.1:8088 -t public public/index.php  # APP_ENV=development
 
 # Frontend (Node 20+)
