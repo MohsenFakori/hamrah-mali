@@ -24,7 +24,7 @@ final class Response
     }
 
     /** envelope یکسان خطا — PRD 10.1 */
-    public static function error(string $code, string $message, int $status = 400, array $details = null): self
+    public static function error(string $code, string $message, int $status = 400, ?array $details = null): self
     {
         $p = ['success' => false, 'error' => ['code' => $code, 'message' => $message]];
         if ($details !== null) $p['error']['details'] = $details;
