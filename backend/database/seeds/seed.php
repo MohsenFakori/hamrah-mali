@@ -135,7 +135,7 @@ $adminPassword = $_ENV['ADMIN_PASSWORD'] ?? getenv('ADMIN_PASSWORD') ?: '';
 if (strlen($adminPassword) < 12 || $adminPassword === 'Replace-With-A-Unique-Password-At-Least-12-Chars') {
     throw new RuntimeException('برای ساخت مدیر اولیه، ADMIN_PASSWORD با حداقل ۱۲ نویسه را در backend/.env تنظیم کنید.');
 }
-$st = $pdo->prepare('SELECT id FROM users WHERE mobile=?');
+$st = $pdo->prepare('SELECT id, account_type FROM users WHERE mobile=?');
 $st->execute([$adminMobile]);
 $adminRow = $st->fetch();
 if (!$adminRow) {
@@ -146,7 +146,11 @@ if (!$adminRow) {
     echo "admin created: {$adminMobile} (رمز از ADMIN_PASSWORD env)\\n";
 } else {
     $adminId = $adminRow['id'];
-    $pdo->prepare("UPDATE users SET account_type='admin', updated_at=? WHERE id=?")->execute([gmdate('c'), $adminId]);
+    if (($adminRow['account_type'] ?? 'user') !== 'admin') {
+        // حساب مدیر قدیمی به نوع admin ارتقا می‌یابد و رمز جدید از backend/.env اعمال می‌شود.
+        $pdo->prepare("UPDATE users SET account_type='admin', password_hash=?, display_name=?, status='active', mobile_verified_at=COALESCE(mobile_verified_at, ?), updated_at=? WHERE id=?")
+            ->execute([password_hash($adminPassword, PASSWORD_BCRYPT, ['cost' => 12]), 'مدیر همراه مالی', gmdate('c'), gmdate('c'), $adminId]);
+    }
     $roleCheck = $pdo->prepare("SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=? AND r.code='super_admin'");
     $roleCheck->execute([$adminId]);
     if (!$roleCheck->fetch()) RbacService::assignRole($adminId, 'super_admin');
