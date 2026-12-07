@@ -104,12 +104,12 @@ final class RbacService
         $pdo = Database::pdo();
         $userCheck = $pdo->prepare('SELECT id FROM users WHERE id = ? AND deleted_at IS NULL');
         $userCheck->execute([$userId]);
-        if (!$userCheck->fetch()) throw new \\InvalidArgumentException('user not found');
+        if (!$userCheck->fetch()) throw new \InvalidArgumentException('user not found');
 
         $st = $pdo->prepare('SELECT id FROM roles WHERE code = ?');
         $st->execute([$roleCode]);
         $role = $st->fetch();
-        if (!$role) throw new \\InvalidArgumentException("role $roleCode not found");
+        if (!$role) throw new \InvalidArgumentException("role $roleCode not found");
 
         // تخصیص تکراری نقش باید بدون خطا و idempotent باشد.
         $exists = $pdo->prepare('SELECT 1 FROM user_roles WHERE user_id = ? AND role_id = ?');
