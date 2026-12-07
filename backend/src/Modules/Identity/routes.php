@@ -22,6 +22,8 @@ return function (\HamrahMali\Core\Router $router): void {
                 ->mobile($req->input('mobile'))
                 ->password($req->input('password'));
             $v->throwIfInvalid();
+            $inviteLimiter = new \\HamrahMali\\Core\\RateLimiter(5, 60, 900);
+            $inviteLimiter->check('admin-register:' . $req->ip());
             return Response::success(AuthService::registerAdmin(
                 $req->input('mobile'),
                 $req->input('password'),
