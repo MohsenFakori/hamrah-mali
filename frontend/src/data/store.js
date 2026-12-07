@@ -1,7 +1,8 @@
 // data/store.js — پایگاه داده محلی IndexedDB (PRD 8.4 / فاز ۴)
 // منبع تعامل فوری کاربر؛ سرور مرجع همگام‌سازی.
 const DB_NAME = 'hamrah-mali'
-const DB_VERSION = 2
+// نسخه ۳: بازسازی امن Object Storeها و indexهای مفقود در نصب‌های قبلی.
+const DB_VERSION = 3
 
 // استورهای دامنه + استورهای زیرساخت sync (PRD فاز ۴)
 export const STORES = [
@@ -34,24 +35,60 @@ const wrap = (req) => new Promise((resolve, reject) => {
 })
 
 export async function init() {
-  db = await new Promise((resolve, reject) => {
+  if (db) return db
+
+  const connection = await new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION)
-    req.onupgradeneeded = (e) => {
-      const d = e.target.result
-      for (const s of STORES) {
-        if (!d.objectStoreNames.contains(s)) {
-          const os = d.createObjectStore(s, { keyPath: 'id' })
-          os.createIndex('updated_at', 'updated_at')
+
+    req.onupgradeneeded = (event) => {
+      const database = event.target.result
+      const transaction = event.target.transaction
+
+      // مهاجرت افزایشی: هیچ Store موجودی حذف یا بازنویسی نمی‌شود.
+      for (const name of STORES) {
+        let store
+        if (!database.objectStoreNames.contains(name)) {
+          store = database.createObjectStore(name, { keyPath: 'id' })
+        } else {
+          store = transaction.objectStore(name)
+        }
+
+        // نصب‌های قبلی ممکن است Store را بدون این index ساخته باشند.
+        if (!store.indexNames.contains('updated_at')) {
+          store.createIndex('updated_at', 'updated_at')
         }
       }
     }
+
+    req.onblocked = () => {
+      console.warn('[Hamrah Mali] IndexedDB upgrade is blocked. Close other app tabs and reload.')
+    }
+    req.onerror = () => reject(req.error || new Error('IndexedDB could not be opened.'))
     req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error)
   })
+
+  // وقتی تب دیگری نسخه دیتابیس را ارتقا می‌دهد، این اتصال باید آزاد شود.
+  connection.onversionchange = () => {
+    connection.close()
+    if (db === connection) db = null
+  }
+
+  // از اجرای برنامه با دیتابیس ناقص جلوگیری کن و خطای قابل تشخیص بده.
+  const missingStores = STORES.filter((name) => !connection.objectStoreNames.contains(name))
+  if (missingStores.length) {
+    connection.close()
+    throw new Error(`IndexedDB migration incomplete. Missing object stores: ${missingStores.join(', ')}`)
+  }
+
+  db = connection
   return db
 }
 
 function request(store, mode, fn) {
+  if (!db) throw new Error('IndexedDB is not initialized. Call init() before using the local store.')
+  if (!db.objectStoreNames.contains(store)) {
+    throw new Error(`IndexedDB object store "${store}" does not exist. Reload the app to run its migration.`)
+  }
   const t = db.transaction(store, mode)
   const out = fn(t.objectStore(store))
   return out instanceof IDBRequest ? wrap(out) : Promise.resolve(out)
@@ -133,12 +170,13 @@ export function currentStatus() { return lastStatus }
 export function notifyStatus() {
   // این تابع هنگام بارگذاری ماژول هم فراخوانی می‌شود؛ تا قبل از آماده‌شدن IndexedDB کاری نکن.
   if (!db) return
-  outboxPending().then((pending) => {
-    all('conflicts').then((c) => {
-      lastStatus = { pending: pending.length, online: navigator.onLine, conflicts: c.length }
+  outboxPending()
+    .then((pending) => all('conflicts').then((conflicts) => ({ pending, conflicts })))
+    .then(({ pending, conflicts }) => {
+      lastStatus = { pending: pending.length, online: navigator.onLine, conflicts: conflicts.length }
       statusListeners.forEach((fn) => fn(lastStatus))
     })
-  })
+    .catch((error) => console.error('[Hamrah Mali] Could not read local sync status:', error))
 }
 notifyStatus()
 setInterval(notifyStatus, 4000)
