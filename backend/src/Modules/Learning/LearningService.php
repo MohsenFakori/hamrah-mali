@@ -153,6 +153,67 @@ final class LearningService
         return ['item_id' => $itemId, 'is_completed' => $completed];
     }
 
+    /**
+     * گفت‌وگوی عمومی هر درس؛ همه کاربران واردشده می‌توانند بخوانند و مشارکت کنند.
+     * جدول به‌صورت idempotent ایجاد می‌شود تا نصب‌های موجود نیز بدون مهاجرت دستی کار کنند.
+     */
+    private static function ensureDiscussionTable(): void
+    {
+        Database::pdo()->exec("CREATE TABLE IF NOT EXISTS lesson_discussions (
+            id CHAR(36) PRIMARY KEY,
+            lesson_id CHAR(36) NOT NULL,
+            parent_id CHAR(36) NULL,
+            user_id CHAR(36) NOT NULL,
+            body TEXT NOT NULL,
+            created_at VARCHAR(40) NOT NULL,
+            FOREIGN KEY (lesson_id) REFERENCES lessons(id) ON DELETE CASCADE,
+            FOREIGN KEY (parent_id) REFERENCES lesson_discussions(id) ON DELETE CASCADE,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )");
+    }
+
+    public static function lessonDiscussion(string $lessonId): array
+    {
+        self::ensureDiscussionTable();
+        $pdo = Database::pdo();
+        $check = $pdo->prepare("SELECT id FROM lessons WHERE id=? AND status='published'");
+        $check->execute([$lessonId]);
+        if (!$check->fetch()) throw HttpException::notFound('درس یافت نشد.');
+        $st = $pdo->prepare("SELECT d.id, d.lesson_id, d.parent_id, d.body, d.created_at,
+            COALESCE(NULLIF(u.display_name,''), 'کاربر همراه مالی') AS author_name
+            FROM lesson_discussions d JOIN users u ON u.id=d.user_id
+            WHERE d.lesson_id=? ORDER BY d.created_at ASC LIMIT 300");
+        $st->execute([$lessonId]);
+        return $st->fetchAll();
+    }
+
+    public static function addDiscussionPost(string $userId, string $lessonId, ?string $parentId, string $body): array
+    {
+        self::ensureDiscussionTable();
+        $body = trim($body);
+        if ($body === '' || mb_strlen($body) > 3000) {
+            throw HttpException::unprocessable('متن پیام باید بین ۱ تا ۳۰۰۰ نویسه باشد.');
+        }
+        $pdo = Database::pdo();
+        $check = $pdo->prepare("SELECT id FROM lessons WHERE id=? AND status='published'");
+        $check->execute([$lessonId]);
+        if (!$check->fetch()) throw HttpException::notFound('درس یافت نشد.');
+        if ($parentId !== null) {
+            $parent = $pdo->prepare("SELECT id FROM lesson_discussions WHERE id=? AND lesson_id=? AND parent_id IS NULL");
+            $parent->execute([$parentId, $lessonId]);
+            if (!$parent->fetch()) throw HttpException::unprocessable('پاسخ باید به یک پرسش اصلی همین درس متصل باشد.');
+        }
+        $id = Uuid::v4();
+        $createdAt = gmdate('c');
+        $pdo->prepare('INSERT INTO lesson_discussions (id, lesson_id, parent_id, user_id, body, created_at) VALUES (?,?,?,?,?,?)')
+            ->execute([$id, $lessonId, $parentId, $userId, $body, $createdAt]);
+        $st = $pdo->prepare("SELECT d.id, d.lesson_id, d.parent_id, d.body, d.created_at,
+            COALESCE(NULLIF(u.display_name,''), 'کاربر همراه مالی') AS author_name
+            FROM lesson_discussions d JOIN users u ON u.id=d.user_id WHERE d.id=?");
+        $st->execute([$id]);
+        return $st->fetch() ?: [];
+    }
+
     /** seed مسیر پنج جلسه — PRD فاز ۰-۱۲: ساختار از PDFها قابل بارگذاری از CMS */
     public static function seedFiveSessions(): void
     {
