@@ -32,6 +32,8 @@ async function requireAdmin() {
       navigate(firstAllowed ? firstAllowed[1] : '#/home')
       return false
     }
+    // مسیر مدیریت باید پیش از دسترسی route handler به #page، پوسته را بسازد.
+    adminShell(loadingRow())
     return true
   } catch (error) {
     if (error.status === 401) {
