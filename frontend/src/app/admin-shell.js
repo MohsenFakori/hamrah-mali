@@ -82,7 +82,7 @@ export function mountAdminShell(content, access = null) {
     localStorage.removeItem('hm_token')
     localStorage.removeItem('hm_device')
     localStorage.removeItem('hm_user')
-    location.hash = '#/auth/login'
+    location.hash = '#/admin/login'
   })
   return document.getElementById('page')
 }
