@@ -60,6 +60,9 @@ final class AuthService
         if ($configuredCode === '' || !hash_equals($configuredCode, $inviteCode)) {
             throw HttpException::forbidden('کد دعوت معتبر نیست یا ثبت‌نام مدیران غیرفعال است.');
         }
+        if (strlen($password) < 12) {
+            throw HttpException::unprocessable('رمز عبور مدیر باید حداقل ۱۲ نویسه داشته باشد.');
+        }
 
         $pdo = Database::pdo();
         $check = $pdo->prepare('SELECT id FROM users WHERE mobile = ?');
