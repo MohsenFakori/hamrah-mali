@@ -8,6 +8,7 @@ use HamrahMali\Core\Database;
 use HamrahMali\Core\HttpException;
 use HamrahMali\Core\RateLimiter;
 use HamrahMali\Core\Uuid;
+use HamrahMali\Modules\Access\RbacService;
 
 /** سرویس احراز هویت — PRD 6.1 + ADR-006 */
 final class AuthService
@@ -205,7 +206,7 @@ final class AuthService
             'device_id' => $deviceId,
             'via' => $via,
             'user' => self::publicUser($user['id']),
-            'permissions' => \\HamrahMali\\Modules\\Access\\RbacService::permissionsForUser($user['id']),
+            'permissions' => RbacService::permissionsForUser($user['id']),
         ];
     }
 
