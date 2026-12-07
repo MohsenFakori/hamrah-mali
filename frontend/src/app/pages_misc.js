@@ -1,7 +1,7 @@
 // app/pages_misc.js — گزارش‌ها/یادگیری/یادداشت/اعلان/جست‌وجو/تنظیمات/تعارض/sync/بیشتر
 import { h, icon } from '../lib/dom.js'
 import { route, navigate } from './router.js'
-import { api, getToken } from '../lib/api.js'
+import { api, getToken, setToken } from '../lib/api.js'
 import { money, pct, faDigits, periodLabel, tomanToRial, formatAmountInput, dateLabel, timeLabel } from '../lib/fmt.js'
 import { card, statTile, badge, button, emptyState, alertBox, loadingRow, toast, field, input, select, modal } from '../components/ui.js'
 import { page, requireAuth, renderLoading, errorPage } from './pages.js'
