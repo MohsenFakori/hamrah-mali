@@ -198,7 +198,8 @@ route('#/learn/lesson/:id', async (params) => {
     const paths = await api.get('/learning/paths').catch(() => [])
     const sessions = normalizeLearningPaths(paths)
     const session = sessions.find(s => s.lessons.some(l => l.id === params.id)) || sessions[0]
-    renderLesson({ ...lesson, session })
+    const sample = DEMO_LESSONS['demo-session-' + ((session.index ?? 0) + 1)]
+    renderLesson({ ...lesson, session, sample })
   } catch (e) { errorPage(e.message) }
 })
 
@@ -214,7 +215,8 @@ function renderLesson(lesson) {
   const sample = lesson.sample || {}
   const selectedLesson = (session.lessons || []).find(item => item.id === l.id)
   const lessonTitle = selectedLesson?.displayTitle || l.title
-  const bodyText = l.body || l.summary || 'محتوای کامل این درس پس از بارگذاری متن اصلی منتشر می‌شود.'
+  const hasPublishedBody = Boolean(l.body && !l.body.includes('محتوای کامل پس از بارگذاری') && !l.body.startsWith('خلاصه جلسه'))
+  const bodyText = hasPublishedBody ? l.body : (sample.body || l.body || l.summary || 'محتوای کامل این درس پس از بارگذاری متن اصلی منتشر می‌شود.')
   const body = h('div', { class: 'prose-learning text-sm leading-8 text-muted', html: bodyText.replace(/\n/g, '<br>') })
   const mediaItems = sample.media || []
   const fileItems = sample.files || []
