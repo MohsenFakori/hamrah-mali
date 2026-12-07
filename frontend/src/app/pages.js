@@ -210,7 +210,6 @@ function renderHome(snap, assessment, learningPaths = [], journeyData = {}) {
       ),
     ),
 
-    renderSalvationJourney(snap, journeyData),
     h('div', { class: 'grid gap-4 xl:grid-cols-[1.35fr_.85fr]' },
       h('div', { class: 'space-y-4' },
         h('section', { class: 'glass rounded-2xl p-5 sm:p-6' },
@@ -305,6 +304,9 @@ function renderHome(snap, assessment, learningPaths = [], journeyData = {}) {
           : null,
       ),
     ),
+    h('div', { class: 'mt-1 flex justify-center' },
+      h('div', { class: 'w-full max-w-[900px]' }, renderSalvationJourney(snap, journeyData)),
+    ),
   ))
 }
 
@@ -335,12 +337,12 @@ function renderSalvationJourney(snap, journeyData = {}) {
   const completed = steps.filter((step) => step.done).length
   const stageTitle = allDone ? 'وقت بازبینی سه‌ماهه است' : steps[currentIndex].title
 
-  return h('section', { class: 'glass rounded-2xl p-5 sm:p-6' },
+  return h('section', { class: 'glass rounded-2xl p-4 sm:p-5' },
     h('div', { class: 'flex flex-wrap items-start justify-between gap-3' },
       h('div', {},
-        h('p', { class: 'text-[10px] font-bold tracking-wide text-brand' }, 'نقشه راه مالی شما'),
-        h('h2', { class: 'mt-1 text-lg font-black sm:text-xl' }, 'چارت رستگاری'),
-        h('p', { class: 'mt-1 text-[10px] leading-6 text-muted' }, 'مسیر مرحله‌به‌مرحله از سامان‌دهی وضعیت مالی تا رشد و آرامش بیشتر'),
+        h('p', { class: 'text-xs font-bold tracking-wide text-brand' }, 'نقشه راه مالی شما'),
+        h('h2', { class: 'mt-1 text-xl font-black sm:text-2xl' }, 'چارت رستگاری'),
+        h('p', { class: 'mt-1 text-sm leading-6 text-muted' }, 'مسیر مرحله‌به‌مرحله از سامان‌دهی وضعیت مالی تا رشد و آرامش بیشتر'),
       ),
       badge(allDone ? '۶ گام تکمیل شد' : 'گام ' + faDigits(String(currentIndex + 1)) + ' از ۶', allDone ? 'success' : 'brand'),
     ),
@@ -351,30 +353,30 @@ function renderSalvationJourney(snap, journeyData = {}) {
       h('p', { class: 'mt-1 text-[10px] leading-6 text-muted' }, allDone ? 'سه ماه آینده را صرف تثبیت عادت‌ها کنید و سپس بودجه، دارایی‌ها و اهداف را دوباره ارزیابی کنید.' : steps[currentIndex].note),
       !allDone && steps[currentIndex].href ? h('a', { href: steps[currentIndex].href, class: 'mt-3 inline-flex items-center gap-2 rounded-xl gradient-brand px-4 py-2.5 text-[10px] font-bold text-white' }, steps[currentIndex].action, icon('arrow-left', 'size-3')) : null,
     ),
-    h('div', { class: 'mt-5 space-y-2' },
+    h('div', { class: 'mt-4 grid gap-2 sm:grid-cols-2' },
       ...steps.map((step, index) => {
         const isCurrent = !allDone && index === currentIndex
         const isUpcoming = !step.done && !isCurrent
         return h('div', { class: 'relative flex gap-3' },
           h('div', { class: 'relative flex w-8 shrink-0 justify-center' },
-            h('span', { class: 'relative z-10 grid size-8 place-items-center rounded-full border ' + (step.done ? 'border-success/40 bg-success/15 text-success' : isCurrent ? 'border-brand/50 bg-brand/15 text-brand' : 'border-line bg-panel text-muted') },
+            h('span', { class: 'relative z-10 grid size-9 place-items-center rounded-full border ' + (step.done ? 'border-success/40 bg-success/15 text-success' : isCurrent ? 'border-brand/50 bg-brand/15 text-brand' : 'border-line bg-panel text-muted') },
               icon(step.done ? 'check' : isCurrent ? 'circle-dot' : 'circle', 'size-4'),
             ),
-            index < steps.length - 1 ? h('span', { class: 'absolute top-8 bottom-[-10px] w-px bg-line' }) : null,
+            index < steps.length - 1 ? h('span', { class: 'absolute top-9 bottom-[-10px] w-px bg-line sm:hidden' }) : null,
           ),
-          h('div', { class: 'mb-2 min-w-0 flex-1 rounded-xl border p-3 ' + (isCurrent ? 'border-brand/30 bg-brand/5' : step.done ? 'border-success/10 bg-success/[.035]' : 'border-line/60 bg-white/[.015]') },
+          h('div', { class: 'mb-1 min-w-0 flex-1 rounded-xl border p-3.5 ' + (isCurrent ? 'border-brand/30 bg-brand/5' : step.done ? 'border-success/10 bg-success/[.035]' : 'border-line/60 bg-white/[.015]') },
             h('div', { class: 'flex flex-wrap items-center justify-between gap-2' },
-              h('b', { class: 'text-xs ' + (isCurrent ? 'text-brand' : step.done ? 'text-success' : 'text-white') }, faDigits(String(index + 1)) + '. ' + step.title),
+              h('b', { class: 'text-sm ' + (isCurrent ? 'text-brand' : step.done ? 'text-success' : 'text-white') }, faDigits(String(index + 1)) + '. ' + step.title),
               badge(step.done ? 'انجام‌شده' : isCurrent ? 'مرحله فعلی' : 'در انتظار', step.done ? 'success' : isCurrent ? 'brand' : 'muted'),
             ),
-            h('p', { class: 'mt-1 text-[10px] leading-5 text-muted' }, step.detail),
-            h('p', { class: 'mt-1 text-[10px] leading-5 ' + (isCurrent ? 'text-brand/90' : 'text-subtle') }, step.note),
-            isCurrent && step.href ? h('a', { href: step.href, class: 'mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-brand hover:underline' }, step.action, icon('arrow-left', 'size-3')) : null,
+            h('p', { class: 'mt-1 text-xs leading-6 text-muted' }, step.detail),
+            h('p', { class: 'mt-1 text-xs leading-6 ' + (isCurrent ? 'text-brand/90' : 'text-subtle') }, step.note),
+            isCurrent && step.href ? h('a', { href: step.href, class: 'mt-2 inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline' }, step.action, icon('arrow-left', 'size-3')) : null,
           ),
         )
       }),
     ),
-    h('p', { class: 'mt-3 text-[9px] leading-5 text-subtle' }, 'وضعیت گام‌ها از اطلاعات ثبت‌شده در همراه مالی محاسبه می‌شود؛ مواردی که داده کافی ندارند، تکمیل‌شده فرض نمی‌شوند.'),
+    h('p', { class: 'mt-3 text-[11px] leading-6 text-subtle' }, 'وضعیت گام‌ها از اطلاعات ثبت‌شده در همراه مالی محاسبه می‌شود؛ مواردی که داده کافی ندارند، تکمیل‌شده فرض نمی‌شوند.'),
   )
 }
 
