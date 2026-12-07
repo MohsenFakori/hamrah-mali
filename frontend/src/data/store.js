@@ -131,6 +131,8 @@ export function onStatus(fn) { statusListeners.push(fn) }
 let lastStatus = { pending: 0, online: true, conflicts: 0 }
 export function currentStatus() { return lastStatus }
 export function notifyStatus() {
+  // این تابع هنگام بارگذاری ماژول هم فراخوانی می‌شود؛ تا قبل از آماده‌شدن IndexedDB کاری نکن.
+  if (!db) return
   outboxPending().then((pending) => {
     all('conflicts').then((c) => {
       lastStatus = { pending: pending.length, online: navigator.onLine, conflicts: c.length }
