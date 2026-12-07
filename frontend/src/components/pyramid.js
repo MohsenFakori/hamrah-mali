@@ -14,7 +14,7 @@ export function pyramidSvg({ currentOrder = 0, onSelect, heightOrder = 7 }) {
     const bottom = i === 1 ? 266 : top + 33
     // عرض هر لایه از رأس به سمت قاعده افزایش می‌یابد؛ هم‌هندسه با UI Kit مرجع
     const topHalf = i === 7 ? 0 : (7 - i) * 23 - 4
-    const bottomHalf = i === 7 ? 19 : topHalf + 21
+    const bottomHalf = i === 7 ? 19 : i === 1 ? 149 : topHalf + 21
     poly.setAttribute('points', ` ${150 - topHalf},${top} ${150 + topHalf},${top} ${150 + bottomHalf},${bottom} ${150 - bottomHalf},${bottom} `)
     poly.setAttribute('fill', LAYER_COLORS[i - 1])
     poly.setAttribute('class', `pyramid-layer${i === currentOrder ? ' active' : ''}`)
