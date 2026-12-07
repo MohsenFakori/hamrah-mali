@@ -13,7 +13,7 @@ function learningPrompt(session, title, description) {
       icon('graduation-cap', 'size-5 mt-1 text-brand'),
       h('div', {}, h('b', { class: 'text-sm' }, title), h('p', { class: 'mt-1 text-sm leading-6 text-muted' }, description)),
     ),
-    h('a', { href: '#/learn', class: 'shrink-0 rounded-xl border border-brand/30 bg-brand/10 px-4 py-2.5 text-sm font-bold text-brand hover:bg-brand/15' }, 'رفتن به آموزش‌ها ', icon('arrow-left', 'size-3 inline-block')),
+    h('a', { href: '#/learn', class: 'shrink-0 rounded-xl border border-brand/30 bg-brand/10 px-4 py-2.5 text-sm font-bold text-brand hover:bg-brand/15' }, 'رفتن به آموزش‌ها ', icon('target', 'size-3 inline-block')),
   ))
 }
 
