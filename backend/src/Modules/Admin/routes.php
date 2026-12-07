@@ -46,6 +46,10 @@ return function (\HamrahMali\Core\Router $router): void {
         $r->post('/users/{id}/roles', function (Request $req) use ($guard): Response {
             $admin = $guard($req, 'admin.roles.manage');
             $role = (string)$req->input('role_code');
+            $targetPermissions = \HamrahMali\Modules\Access\RbacService::permissionsForRole($role);
+            foreach ($targetPermissions as $permission) {
+                AuthContext::require($permission);
+            }
             \HamrahMali\Modules\Access\RbacService::assignRole($req->params['id'], $role);
             \HamrahMali\Modules\Identity\Audit::log($admin['id'], 'admin.role_assigned', 'user', $req->params['id'], null, ['role' => $role]);
             return Response::success(['assigned' => true]);
