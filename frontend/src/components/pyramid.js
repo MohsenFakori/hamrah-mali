@@ -33,6 +33,7 @@ export function pyramidSvg({ currentOrder = 0, onSelect, heightOrder = 7 }) {
     text.setAttribute('font-family', 'Vazirmatn')
     text.setAttribute('text-anchor', 'middle')
     text.setAttribute('pointer-events', 'none')
+    text.setAttribute('opacity', currentOrder ? (i === currentOrder ? '1' : '.78') : '.82')
     text.textContent = String(i).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d])
     svg.append(text)
   }
