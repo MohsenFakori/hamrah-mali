@@ -44,7 +44,7 @@
 ## موارد الزامی پیش از Production
 
 - [ ] backup و dry-run روی کپی دیتابیس واقعی.
-- [x] تست smoke شِما و migration روی MySQL 8.4 در CI.
+- [x] تست یکپارچگی MySQL 8.4 در CI: Schema، migrationهای idempotent، مسیر ترتیبی، مدیریت درس/بلوک، snapshot، فرم/پاسخ/گزارش و تحویل اعلان.
 - [ ] اجرای کل suite یکپارچه روی MySQL (suite اصلی فعلاً SQLite است).
 - [ ] تست بارگذاری فایل واقعی با Laragon، URL امضاشده و Range playback؛ تنظیم `upload_max_filesize=100M` و `post_max_size=110M`.
 - [ ] بررسی تنظیمات PHP برای upload_max_filesize و post_max_size.
