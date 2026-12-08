@@ -143,3 +143,48 @@ body.admin-mode .admin-shell textarea:focus-visible {
 /* SVG هرم رشد مالی */
 .financial-pyramid { display: block; width: 100%; height: auto; min-height: 260px; overflow: visible; }
 .financial-pyramid .pyramid-layer { vector-effect: non-scaling-stroke; }
+
+
+/* پنجره‌های مودال خارج از admin-shell به body متصل می‌شوند؛ تم روشن را صریحاً اعمال می‌کنیم. */
+body.admin-mode [role="dialog"] {
+  color: #0f172a;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, .18);
+}
+body.admin-mode [role="dialog"] .glass-lite {
+  color: #334155;
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+}
+body.admin-mode [role="dialog"] .text-muted,
+body.admin-mode [role="dialog"] .text-subtle { color: #475569 !important; }
+body.admin-mode [role="dialog"] [class*="text-slate-400"],
+body.admin-mode [role="dialog"] [class*="text-slate-500"] { color: #475569 !important; }
+body.admin-mode [role="dialog"] [class*="text-slate-600"] { color: #334155 !important; }
+body.admin-mode [role="dialog"] [class*="text-slate-700"],
+body.admin-mode [role="dialog"] [class*="text-slate-800"],
+body.admin-mode [role="dialog"] [class*="text-slate-900"] { color: #0f172a !important; }
+body.admin-mode [role="dialog"] input,
+body.admin-mode [role="dialog"] select,
+body.admin-mode [role="dialog"] textarea {
+  color-scheme: light;
+  color: #0f172a !important;
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+body.admin-mode [role="dialog"] input::placeholder,
+body.admin-mode [role="dialog"] textarea::placeholder { color: #64748b !important; opacity: 1; }
+body.admin-mode [role="dialog"] select option { color: #0f172a; background: #ffffff; }
+body.admin-mode [role="dialog"] button:not(.gradient-brand):not(.gradient-cta) {
+  color: #334155;
+}
+body.admin-mode [role="dialog"] button.gradient-brand { color: #ffffff !important; }
+body.admin-mode [role="dialog"] button.gradient-cta { color: #172033 !important; }
+body.admin-mode [role="dialog"] button:focus-visible,
+body.admin-mode [role="dialog"] input:focus-visible,
+body.admin-mode [role="dialog"] select:focus-visible,
+body.admin-mode [role="dialog"] textarea:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
