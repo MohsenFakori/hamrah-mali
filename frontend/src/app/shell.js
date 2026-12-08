@@ -194,8 +194,11 @@ async function loadWorkspaceAccess() {
 }
 
 export function logout() {
+  // درخواست ابطال نشست با توکن فعلی ارسال می‌شود؛ پاک‌سازی محلی مستقل از پاسخ سرور است.
+  api.post('/auth/logout', {}).catch(() => {})
   clearToken()
-  localStorage.removeItem('hm_token')
+  for (const key of ['hm_token', 'hm_device', 'hm_user']) localStorage.removeItem(key)
+  document.body.classList.remove('admin-mode')
   toast('از حساب خود خارج شدید.')
   navigate('#/auth/login')
 }
