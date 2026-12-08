@@ -30,7 +30,6 @@ function renderLearningPaths(paths) {
   const root = page()
   root.innerHTML = ''
   const primary = paths.find((path) => Number(path.is_primary) === 1)
-  const supplementary = paths.filter((path) => Number(path.is_primary) !== 1)
   const primaryLessons = (primary?.modules || []).flatMap((module) => module.lessons || [])
   const completed = primaryLessons.filter((lesson) => lesson.progress_status === 'completed').length
   const total = primaryLessons.length
