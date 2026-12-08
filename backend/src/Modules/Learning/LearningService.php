@@ -344,7 +344,7 @@ final class LearningService
         }
 
         $pdo = Database::pdo();
-        $st = $pdo->prepare("SELECT l.*, ci.title AS content_title, ci.summary, ci.body, ci.slug, lp.title AS path_title
+        $st = $pdo->prepare("SELECT l.*, ci.title AS content_title, ci.summary, ci.body, ci.slug, lp.title AS path_title, lp.is_primary AS path_is_primary
             FROM lessons l LEFT JOIN content_items ci ON ci.id=l.content_item_id
             LEFT JOIN learning_modules lm ON lm.id=l.module_id LEFT JOIN learning_paths lp ON lp.id=lm.learning_path_id
             WHERE l.id=?");
