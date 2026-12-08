@@ -58,13 +58,7 @@ function renderLearningPaths(paths) {
       ),
     ),
     primary ? renderPath(primary, true) : emptyState('مسیر اصلی هنوز منتشر نشده است', 'پس از انتشار مسیر اصلی، درس‌ها در این بخش نمایش داده می‌شوند.'),
-    supplementary.length ? h('a', { href: '#/learn/supplementary', class: 'flex items-center justify-between gap-3 rounded-2xl border border-line bg-panel p-4 transition hover:border-brand/40' },
-      h('div', { class: 'flex items-center gap-3' },
-        h('span', { class: 'grid size-10 place-items-center rounded-xl bg-brand/10 text-brand' }, icon('library', 'size-5')),
-        h('span', {}, h('b', { class: 'block text-sm' }, 'آموزش‌های تکمیلی'), h('small', { class: 'mt-1 block text-xs text-muted' }, 'مسیرهای مستقل برای یادگیری بیشتر')),
-      ),
-      h('span', { class: 'flex items-center gap-2 text-xs font-bold text-brand' }, badge(digits(supplementary.length) + ' مسیر', 'muted'), icon('arrow-left', 'size-4')),
-    ) : null,
+
   ))
 }
 
@@ -86,7 +80,7 @@ function renderSupplementaryPaths(paths) {
   const supplementary = paths.filter((path) => Number(path.is_primary) !== 1)
   const lessonCount = supplementary.reduce((sum, path) => sum + (path.modules || []).reduce((count, module) => count + (module.lessons || []).length, 0), 0)
   root.append(h('div', { class: 'space-y-5' },
-    h('a', { href: '#/learn', class: 'inline-flex items-center gap-2 text-sm font-bold text-brand hover:underline' }, icon('arrow-right', 'size-4'), 'بازگشت به مسیر اصلی'),
+    h('a', { href: '#/learn', class: 'inline-flex items-center gap-2 text-sm font-bold text-brand hover:underline' }, icon('arrow-right', 'size-4'), 'بازگشت به آموزش‌ها'),
     h('section', { class: 'rounded-2xl border border-brand/20 bg-gradient-to-l from-brand/10 to-panel p-5 sm:p-7' },
       badge('مسیر مستقل', 'brand'),
       h('h1', { class: 'mt-3 text-2xl font-black' }, 'آموزش‌های تکمیلی'),
