@@ -90,7 +90,7 @@
 ## آخرین وضعیت CI
 
 در آخرین اجرای موفق CI ثبت‌شده در این شاخه:
-- Backend: ۱۱۱ تست موفق، صفر خطا در commit `cc2ec7e0`.
+- Backend: ۱۱۱ تست موفق، صفر خطا در commit `374778eb`.
 - Frontend: تست‌ها و production build موفق.
 - PHP syntax validation موفق.
 
