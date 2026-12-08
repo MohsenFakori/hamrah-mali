@@ -80,13 +80,13 @@ export function mountAdminShell(content, access = null) {
     h('footer', { class: 'mx-auto max-w-[1600px] px-6 pb-6 text-[10px] text-slate-400' }, 'همراه مالی · محیط مدیریت'),
   )
   root.append(frame)
-  root.querySelector('#admin-logout')?.addEventListener('click', async () => {
-    try { await api.post('/auth/logout', {}) } catch { /* نشست منقضی یا قطع ارتباط؛ پاک‌سازی محلی همچنان لازم است. */ }
+  root.querySelector('#admin-logout')?.addEventListener('click', () => {
+    // ابطال نشست با توکن فعال؛ خروج محلی نباید به در دسترس بودن API وابسته باشد.
+    api.post('/auth/logout', {}).catch(() => {})
     clearToken()
-    localStorage.removeItem('hm_token')
-    localStorage.removeItem('hm_device')
-    localStorage.removeItem('hm_user')
-    location.hash = '#/admin/login'
+    for (const key of ['hm_token', 'hm_device', 'hm_user']) localStorage.removeItem(key)
+    document.body.classList.remove('admin-mode')
+    location.hash = '#/auth/login'
   })
   return document.getElementById('page')
 }
