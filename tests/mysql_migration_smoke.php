@@ -85,6 +85,12 @@ LearningAdminService::saveBlocks($lesson['id'], [
     ['block_type' => 'table', 'payload' => ['headers' => ['ماه', 'مبلغ'], 'rows' => [['مهر', '۱۰۰']]]],
 ], $userId);
 LearningAdminService::publishLesson($lesson['id'], $userId);
+$lessonAccess = LearningService::accessForLesson($userId, $lesson['id']);
+if (!$lessonAccess['allowed']) {
+    $statusCheck = $pdo->prepare('SELECT l.status,m.status AS module_status,p.status AS path_status,p.is_primary,l.release_at FROM lessons l JOIN learning_modules m ON m.id=l.module_id JOIN learning_paths p ON p.id=m.learning_path_id WHERE l.id=?');
+    $statusCheck->execute([$lesson['id']]);
+    throw new RuntimeException('Supplementary lesson access failed: ' . json_encode(['access' => $lessonAccess, 'status' => $statusCheck->fetch()], JSON_UNESCAPED_UNICODE));
+}
 $detail = LearningService::lessonDetail($userId, $lesson['id']);
 if (count($detail['blocks'] ?? []) !== 2) {
     throw new RuntimeException('Lesson content blocks could not be read after MySQL publish.');
