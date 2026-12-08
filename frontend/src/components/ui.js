@@ -40,10 +40,10 @@ export function button(text, opts = {}) {
     danger: 'bg-red-600 text-white shadow-sm hover:bg-red-700',
   }
   const btn = h('button', {
+    type: opts.type || 'button',
     class: `rounded-xl px-4 py-2.5 text-xs font-bold ${styles[opts.style || 'primary']} ${opts.disabled ? 'opacity-40 cursor-not-allowed' : ''}`,
     ...(opts.disabled ? { disabled: '' } : {}),
     ...(opts.onclick ? { onclick: opts.onclick } : {}),
-    ...(opts.type ? { type: opts.type } : {}),
   }, text, opts.icon)
   return btn
 }
