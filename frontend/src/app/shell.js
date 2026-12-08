@@ -58,6 +58,7 @@ export function mount(el) {
     ]},
     { title: 'یادگیری و تحلیل', items: [
       { hash: '#/learn', label: 'آموزش‌ها', ic: 'graduation-cap' },
+      { hash: '#/learn/supplementary', label: 'آموزش‌های تکمیلی', ic: 'library' },
       { hash: '#/reports', label: 'گزارش‌ها', ic: 'file-chart-column' },
     ]},
     { title: 'ابزارها و پشتیبانی', items: [
