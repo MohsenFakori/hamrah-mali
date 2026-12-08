@@ -8,8 +8,10 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../src/bootstrap.php';
 
+use HamrahMali\Core\Database;
 use HamrahMali\Core\Kernel;
 use HamrahMali\Core\Request;
+use HamrahMali\Database\MigrationRunner;
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
