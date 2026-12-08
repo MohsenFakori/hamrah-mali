@@ -92,7 +92,7 @@ if (!$lessonAccess['allowed']) {
     throw new RuntimeException('Supplementary lesson access failed: ' . json_encode(['access' => $lessonAccess, 'status' => $statusCheck->fetch()], JSON_UNESCAPED_UNICODE));
 }
 $detail = LearningService::lessonDetail($lesson['id'], $userId);
-if (count($detail['blocks'] ?? []) !== 2) {
+if (count($detail['content_blocks'] ?? []) !== 2) {
     throw new RuntimeException('Lesson content blocks could not be read after MySQL publish.');
 }
 $revisions = LearningAdminService::listRevisions($lesson['id']);
