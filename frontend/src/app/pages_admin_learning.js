@@ -50,6 +50,7 @@ async function loadLearningAdmin() {
 }
 
 function renderPaths(paths) {
+  paths = (paths || []).filter((path) => path.status !== 'archived')
   const root = page()
   root.innerHTML = ''
   const createPath = button('ایجاد مسیر جدید', { onclick: () => pathEditor() })
@@ -130,24 +131,61 @@ function pathCard(path) {
       h('div', { class: 'flex flex-wrap gap-2' },
         button('ویرایش مسیر', { style: 'secondary', onclick: () => pathEditor(path) }),
         button('افزودن بخش', { style: 'secondary', onclick: () => moduleEditor(path) }),
+        button('حذف مسیر', { style: 'danger', onclick: () => archivePath(path) }),
       ),
     ),
     h('div', { class: 'mt-4 space-y-3' },
-      ...(path.modules || []).map((module) => h('div', { class: 'rounded-xl border border-slate-100 bg-slate-50 p-3' },
+      ...(path.modules || []).filter((module) => module.status !== 'archived').map((module) => h('div', { class: 'rounded-xl border border-slate-100 bg-slate-50 p-3' },
         h('div', { class: 'flex flex-wrap items-center justify-between gap-2' },
           h('div', {}, h('b', { class: 'text-sm text-slate-800' }, module.title), h('span', { class: 'mr-2 text-[10px] text-slate-500' }, module.status)),
           h('div', { class: 'flex gap-2' },
             button('افزودن درس', { style: 'secondary', onclick: () => lessonEditor(module) }),
             button('ویرایش بخش', { style: 'ghost', onclick: () => moduleEditor(path, module) }),
+            button('حذف بخش', { style: 'danger', onclick: () => archiveModule(path, module) }),
           ),
         ),
-        (module.lessons || []).length ? h('div', { class: 'mt-3 space-y-2' }, ...module.lessons.map((lesson) => h('div', { class: 'flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-3' },
+        (module.lessons || []).filter((lesson) => lesson.status !== 'archived').length ? h('div', { class: 'mt-3 space-y-2' }, ...module.lessons.filter((lesson) => lesson.status !== 'archived').map((lesson) => h('div', { class: 'flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-3' },
           h('div', {}, h('b', { class: 'text-xs text-slate-800' }, lesson.title), h('p', { class: 'mt-1 text-[10px] text-slate-500' }, lesson.status + ' · ترتیب ' + lesson.sort_order + ' · نسخه ' + lesson.version)),
-          h('div', { class: 'flex gap-2' }, badge(lesson.status === 'published' ? 'منتشر' : 'پیش‌نویس', lesson.status === 'published' ? 'success' : 'warning'), button('ویرایش درس', { style: 'secondary', onclick: () => lessonEditor(module, lesson) })),
+          h('div', { class: 'flex gap-2' }, badge(lesson.status === 'published' ? 'منتشر' : 'پیش‌نویس', lesson.status === 'published' ? 'success' : 'warning'), button('ویرایش درس', { style: 'secondary', onclick: () => lessonEditor(module, lesson) }), button('حذف درس', { style: 'danger', onclick: () => archiveLesson(lesson) })),
         ))) : h('p', { class: 'mt-3 text-xs text-slate-400' }, 'هنوز درسی در این بخش وجود ندارد.'),
       )),
     ),
   )
+}
+
+
+async function archivePath(path) {
+  if (!confirm('مسیر «' + path.title + '» از فهرست فعال خارج شود؟ این عملیات حذف دائمی نیست و مسیر به بایگانی منتقل می‌شود.')) return
+  try {
+    await api.post('/admin/learning/paths', {
+      id: path.id, title: path.title, description: path.description || '',
+      status: 'archived', sort_order: Number(path.sort_order) || 0, is_primary: false,
+    })
+    toast('مسیر به بایگانی منتقل شد.')
+    await loadLearningAdmin()
+  } catch (error) { toast(error.message, 'danger') }
+}
+
+async function archiveModule(path, module) {
+  if (!confirm('بخش «' + module.title + '» از فهرست فعال خارج شود؟ درس‌های آن نیز همراه بخش پنهان می‌شوند؛ اطلاعات حذف دائمی نمی‌شود.')) return
+  try {
+    await api.post('/admin/learning/modules', {
+      id: module.id, learning_path_id: path.id, title: module.title,
+      description: module.description || '', status: 'archived',
+      sort_order: Number(module.sort_order) || 0,
+    })
+    toast('بخش به بایگانی منتقل شد.')
+    await loadLearningAdmin()
+  } catch (error) { toast(error.message, 'danger') }
+}
+
+async function archiveLesson(lesson) {
+  if (!confirm('درس «' + lesson.title + '» بایگانی شود؟ این درس از فهرست فعال و مسیر یادگیری کاربران خارج می‌شود؛ سوابق و پاسخ‌های قبلی حفظ می‌شوند.')) return
+  try {
+    await api.post('/admin/learning/lessons/' + lesson.id + '/archive', {})
+    toast('درس به بایگانی منتقل شد.')
+    await loadLearningAdmin()
+  } catch (error) { toast(error.message, 'danger') }
 }
 
 function pathEditor(path = null) {
