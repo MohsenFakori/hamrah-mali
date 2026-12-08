@@ -81,7 +81,7 @@
 - [x] تست ارتباط فرم و کمپین اعلان.
 - [x] PHP syntax validation.
 - [x] Frontend tests و production build.
-- [x] MySQL 8.4 schema/migration smoke test در CI (اجرای Schema، هر دو migration، اجرای idempotent مجدد و ساخت مسیر نمونه).
+- [x] MySQL 8.4 integration smoke test در CI (Schema، migrationهای idempotent، مسیر ترتیبی، CRUD درس و بلوک، snapshot نسخه، فرم/پاسخ/گزارش و تحویل کمپین اعلان).
 - [ ] اجرای کل suite یکپارچه روی MySQL؛ suite فعلی هنوز SQLite است.
 - [ ] تست دستی تمام مسیرها در محیط Laragon.
 - [ ] بررسی backup و اجرای migration روی کپی دیتابیس واقعی.
@@ -90,7 +90,7 @@
 ## آخرین وضعیت CI
 
 در آخرین اجرای موفق CI ثبت‌شده در این شاخه:
-- Backend: ۱۰۹ تست موفق، صفر خطا.
+- Backend: ۱۱۱ تست موفق، صفر خطا در commit `cc2ec7e0`.
 - Frontend: تست‌ها و production build موفق.
 - PHP syntax validation موفق.
 
