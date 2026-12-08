@@ -23,6 +23,7 @@ async function requireAdmin() {
         ['admin.plans.manage', '#/admin/plans'],
         ['admin.settings.manage', '#/admin/flags'],
         ['admin.content.manage', '#/admin/contents'],
+        ['admin.learning.manage', '#/admin/learning'],
         ['admin.pyramid.manage', '#/admin/pyramid'],
         ['admin.notifications.manage', '#/admin/notifications'],
         ['admin.support.manage', '#/admin/support'],
@@ -355,16 +356,19 @@ route('#/admin/notifications', async () => {
   page().innerHTML = ''
   page().append(loadingRow())
   try {
+    const [forms] = await Promise.all([api.get('/admin/engagement/forms')])
     const titleEl = input({ placeholder: 'عنوان اعلان' })
-    const bodyEl = input({ placeholder: 'متن اعلان' })
-    const targetEl = select({}, [{ value: 'all', label: 'همه کاربران' }, { value: 'inactive_30d', label: 'غیرفعل ۳۰ روز' }])
-    adminShell(card('اعلان هدفمند', h('div', { class: 'space-y-3' },
-      h('p', { class: 'text-[10px] text-muted' }, 'اعلان‌ها کوتاه، محترمانه و غیراضطراب‌آفرین نوشته می‌شوند؛ پیامک‌های دوره‌ای هفتگی/ماهانه ارسال نمی‌شود.'),
+    const bodyEl = h('textarea', { class: 'mt-2 w-full rounded-xl border border-line bg-panel p-3 text-xs', rows: '3', placeholder: 'متن اعلان' })
+    const targetEl = select({}, [{ value: 'all', label: 'همه کاربران فعال' }, { value: 'inactive_30d', label: 'غیرفعال در ۳۰ روز گذشته' }])
+    const formEl = select({}, [{ value: '', label: 'بدون فرم تعاملی' }, ...(forms || []).filter((f) => f.status === 'published').map((f) => ({ value: f.id, label: f.title + ' · ' + (f.form_type === 'survey' ? 'نظرسنجی' : f.form_type === 'quiz' ? 'آزمون' : 'فرم') }))])
+    adminShell(card('اعلان هدفمند و تعاملی', h('div', { class: 'space-y-3' },
+      h('p', { class: 'text-[10px] text-muted' }, 'می‌توانید یک فرم منتشرشده را به اعلان متصل کنید. کاربر از مرکز اعلان‌ها وارد فرم می‌شود و پاسخ‌ها در گزارش همان فرم ثبت خواهند شد.'),
       field('عنوان', titleEl),
       field('متن', bodyEl),
       field('مخاطب', targetEl),
-      button('ارسال', { onclick: async () => {
-        const res = await api.post('/admin/notifications/broadcast', { target: targetEl.value, title: titleEl.value, body: bodyEl.value }).catch((e) => { toast(e.message, 'danger'); return null })
+      field('فرم متصل (اختیاری)', formEl),
+      button('ارسال اعلان', { onclick: async () => {
+        const res = await api.post('/admin/notifications/broadcast', { target: targetEl.value, title: titleEl.value, body: bodyEl.value, engagement_form_id: formEl.value || null }).catch((e) => { toast(e.message, 'danger'); return null })
         if (res) toast('برای ' + faDigits(String(res.sent)) + ' کاربر ارسال شد.')
       } }),
     )))

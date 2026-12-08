@@ -10,6 +10,7 @@ final class Request
     private array $body;
     private array $server;
     private array $headers;
+    private array $files;
     private string $requestId;
     public array $params = [];
 
@@ -20,11 +21,13 @@ final class Request
         array $body = [],
         array $server = [],
         array $headers = [],
+        array $files = [],
     ) {
         $this->query = $query;
         $this->body = $body;
         $this->server = $server;
         $this->headers = $headers;
+        $this->files = $files;
         $this->requestId = $server['HTTP_X_REQUEST_ID'] ?? bin2hex(random_bytes(8));
     }
 
@@ -38,7 +41,7 @@ final class Request
         if ($raw !== '' && stripos($contentType, 'application/json') !== false) {
             $decoded = json_decode($raw, true);
             $body = is_array($decoded) ? $decoded : [];
-        } elseif ($raw !== '' && stripos($contentType, 'application/x-www-form-urlencoded') !== false) {
+        } elseif (stripos($contentType, 'application/x-www-form-urlencoded') !== false || stripos($contentType, 'multipart/form-data') !== false) {
             $body = $_POST;
         }
         $headers = [];
@@ -54,7 +57,8 @@ final class Request
             $_GET,
             $body,
             $_SERVER,
-            $headers
+            $headers,
+            $_FILES ?? []
         );
     }
 
@@ -68,6 +72,11 @@ final class Request
         return $v === null ? null : (string)$v;
     }
     public function body(): array { return $this->body; }
+    public function file(string $key): ?array
+    {
+        $file = $this->files[$key] ?? null;
+        return is_array($file) ? $file : null;
+    }
     public function input(string $key, mixed $default = null): mixed { return $this->body[$key] ?? $default; }
     public function header(string $name): ?string { return $this->headers[strtolower($name)] ?? null; }
     public function server(string $key): ?string { return isset($this->server[$key]) ? (string)$this->server[$key] : null; }

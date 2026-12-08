@@ -27,8 +27,8 @@ class HttpException extends \RuntimeException
     public static function unauthorized(string $msg = 'برای این عملیات باید وارد حساب خود شوید.'): self
     { return new self(401, 'unauthorized', $msg); }
 
-    public static function forbidden(string $msg = 'دسترسی به این بخش مجاز نیست.'): self
-    { return new self(403, 'forbidden', $msg); }
+    public static function forbidden(string $msg = 'دسترسی به این بخش مجاز نیست.', array $details = []): self
+    { return new self(403, 'forbidden', $msg, $details); }
 
     public static function notFound(string $msg = 'موردی یافت نشد.'): self
     { return new self(404, 'not_found', $msg); }

@@ -5,7 +5,12 @@ let currentCleanup = null
 
 export function route(pattern, handler, opts = {}) {
   const normalizedPattern = pattern.replace(/^#/, '').replace(/\/$/, '') || '/'
-  routes.push({ pattern: normalizedPattern, handler, auth: opts.auth !== false })
+  const definition = { pattern: normalizedPattern, handler, auth: opts.auth !== false };
+  if (opts.replace) {
+    const existing = routes.findIndex((item) => item.pattern === normalizedPattern)
+    if (existing >= 0) { routes[existing] = definition; return }
+  }
+  routes.push(definition)
 }
 
 export function setNotFound(fn) { notFound = fn }

@@ -20,5 +20,8 @@ header('Access-Control-Allow-Headers: Content-Type,Authorization,Idempotency-Key
 header('Access-Control-Max-Age: 86400');
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') { http_response_code(204); exit; }
 
+// اجرای migrationهای افزایشی نسخه‌بندی‌شده پیش از پذیرش درخواست‌ها.
+MigrationRunner::migrate(Database::pdo());
+
 $kernel = new Kernel();
 $kernel->handle(Request::fromGlobals())->send();

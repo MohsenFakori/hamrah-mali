@@ -13,6 +13,13 @@ use HamrahMali\Core\Uuid;
  */
 final class NotificationService
 {
+    private static function now(): string
+    {
+        return Database::pdo()->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql'
+            ? gmdate('Y-m-d H:i:s')
+            : gmdate('c');
+    }
+
     /** درون‌برنامه‌ای — صف + delivery log */
     public static function notifyInApp(string $userId, string $eventKey, array $payload = []): array
     {
@@ -26,17 +33,17 @@ final class NotificationService
         $st = $pdo->prepare("SELECT * FROM notification_templates WHERE event_key=? AND channel='in_app' AND status='active'");
         $st->execute([$eventKey]);
         $tpl = $st->fetch();
-        $title = $tpl ? self::fill($tpl['title_template'], $payload) : 'اعلان همراه مالی';
-        $body = $tpl ? self::fill($tpl['body_template'], $payload) : json_encode($payload, JSON_UNESCAPED_UNICODE);
+        $title = $tpl ? self::fill($tpl['title_template'], $payload) : (string)($payload['title'] ?? 'اعلان همراه مالی');
+        $body = $tpl ? self::fill($tpl['body_template'], $payload) : (string)($payload['body'] ?? json_encode($payload, JSON_UNESCAPED_UNICODE));
 
         $id = Uuid::v4();
         $pdo->prepare(
             'INSERT INTO notifications (id, user_id, channel, template_id, payload, status, scheduled_at, created_at)
-             VALUES (?,?,?,?,?,?,?,?,?)'
+             VALUES (?,?,?,?,?,?,?,?)'
         )->execute([
             $id, $userId, 'in_app', $tpl['id'] ?? null,
             json_encode(['title' => $title, 'body' => $body, 'event_key' => $eventKey] + $payload, JSON_UNESCAPED_UNICODE),
-            'sent', gmdate('c'), gmdate('c'),
+            'sent', self::now(), self::now(),
         ]);
         self::deliveryLog($id, 'delivered_in_app');
         return ['notification_id' => $id, 'title' => $title, 'body' => $body];
@@ -63,13 +70,13 @@ final class NotificationService
         )->execute([
             $id, $userId, 'sms', $tpl['id'] ?? null,
             json_encode(['body' => $body, 'event_key' => $eventKey] + $payload, JSON_UNESCAPED_UNICODE),
-            'pending', gmdate('c'), gmdate('c'),
+            'pending', self::now(), self::now(),
         ]);
         // adapter: در development لاگ، در production provider پیامک
         if (($_ENV['APP_ENV'] ?? 'production') === 'development') {
             self::deliveryLog($id, 'dev_logged');
             $pdo->prepare('UPDATE notifications SET status=?, sent_at=?, provider_message_id=? WHERE id=?')
-                ->execute(['sent', gmdate('c'), 'dev', $id]);
+                ->execute(['sent', self::now(), 'dev', $id]);
         }
         return ['notification_id' => $id, 'channel' => 'sms', 'body' => $body];
     }
@@ -77,7 +84,7 @@ final class NotificationService
     private static function deliveryLog(string $notificationId, string $result): void
     {
         Database::pdo()->prepare('INSERT INTO notification_delivery_logs (id, notification_id, attempted_at, result) VALUES (?,?,?,?)')
-            ->execute([Uuid::v4(), $notificationId, gmdate('c'), $result]);
+            ->execute([Uuid::v4(), $notificationId, self::now(), $result]);
     }
 
     private static function fill(string $template, array $payload): string
@@ -96,7 +103,7 @@ final class NotificationService
     public static function markRead(string $userId, string $notificationId): void
     {
         Database::pdo()->prepare('UPDATE notifications SET read_at=? WHERE id=? AND user_id=?')
-            ->execute([gmdate('c'), $notificationId, $userId]);
+            ->execute([self::now(), $notificationId, $userId]);
     }
 
     public static function seedTemplates(): void
@@ -116,7 +123,7 @@ final class NotificationService
             $st->execute([$channel, $event]);
             if (!$st->fetch()) {
                 $pdo->prepare('INSERT INTO notification_templates (id, channel, event_key, title_template, body_template, status, version, created_at) VALUES (?,?,?,?,?,?,1,?)')
-                    ->execute([Uuid::v4(), $channel, $event, $title, $body, 'active', gmdate('c')]);
+                    ->execute([Uuid::v4(), $channel, $event, $title, $body, 'active', self::now()]);
             }
         }
         // policies پیش‌فرض: درون‌برنامه‌ای فعال، پیامک فقط otp
@@ -130,7 +137,7 @@ final class NotificationService
             $st->execute([$event, $channel]);
             if (!$st->fetch()) {
                 $pdo->prepare('INSERT INTO notification_policies (id, event_key, channel, is_enabled, created_at, updated_at) VALUES (?,?,?,?,?,?)')
-                    ->execute([Uuid::v4(), $event, $channel, $on, gmdate('c'), gmdate('c')]);
+                    ->execute([Uuid::v4(), $event, $channel, $on, self::now(), self::now()]);
             }
         }
     }
