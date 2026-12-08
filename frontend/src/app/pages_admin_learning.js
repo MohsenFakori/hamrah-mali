@@ -5,6 +5,8 @@ import { api } from '../lib/api.js'
 import { mountAdminShell } from './admin-shell.js'
 import { card, badge, button, field, input, select, alertBox, loadingRow, emptyState, modal, toast } from '../components/ui.js'
 
+const faDigits = (value) => String(value).replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)])
+
 const page = () => document.getElementById('page')
 let access = null
 let tools = []
