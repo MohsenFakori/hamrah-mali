@@ -31,10 +31,9 @@ function renderLearningPaths(paths) {
   root.innerHTML = ''
   const primary = paths.find((path) => Number(path.is_primary) === 1)
   const supplementary = paths.filter((path) => Number(path.is_primary) !== 1)
-  const allLessons = paths.flatMap((path) => (path.modules || []).flatMap((module) => module.lessons || []))
-  const completed = allLessons.filter((lesson) => lesson.progress_status === 'completed').length
-  const total = allLessons.length
   const primaryLessons = (primary?.modules || []).flatMap((module) => module.lessons || [])
+  const completed = primaryLessons.filter((lesson) => lesson.progress_status === 'completed').length
+  const total = primaryLessons.length
   const firstOpen = primaryLessons.find((lesson) => lesson.can_access)
   root.append(h('div', { class: 'space-y-5' },
     h('section', { class: 'rounded-2xl border border-brand/20 bg-gradient-to-l from-brand/15 to-panel p-5 sm:p-7' },
@@ -50,7 +49,7 @@ function renderLearningPaths(paths) {
         ),
         h('div', { class: 'min-w-[150px] rounded-xl border border-white/10 bg-black/10 p-4' },
           h('div', { class: 'text-3xl font-black tabular-nums' }, digits(completed) + ' / ' + digits(total)),
-          h('p', { class: 'mt-1 text-xs text-muted' }, 'پیشرفت کل آموزش‌ها'),
+          h('p', { class: 'mt-1 text-xs text-muted' }, 'پیشرفت مسیر اصلی'),
           h('div', { class: 'mt-3 h-2 overflow-hidden rounded-full bg-black/20' },
             h('div', { class: 'h-full rounded-full bg-success', style: 'width:' + (total ? completed / total * 100 : 0) + '%' }),
           ),
@@ -59,10 +58,50 @@ function renderLearningPaths(paths) {
       ),
     ),
     primary ? renderPath(primary, true) : emptyState('مسیر اصلی هنوز منتشر نشده است', 'پس از انتشار مسیر اصلی، درس‌ها در این بخش نمایش داده می‌شوند.'),
-    supplementary.length ? h('section', { class: 'space-y-3' },
-      h('div', { class: 'flex items-center justify-between' }, h('h2', { class: 'text-lg font-black' }, 'آموزش‌های تکمیلی'), badge(digits(supplementary.length) + ' مجموعه', 'muted')),
-      ...supplementary.map((path) => renderPath(path, false)),
+    supplementary.length ? h('a', { href: '#/learn/supplementary', class: 'flex items-center justify-between gap-3 rounded-2xl border border-line bg-panel p-4 transition hover:border-brand/40' },
+      h('div', { class: 'flex items-center gap-3' },
+        h('span', { class: 'grid size-10 place-items-center rounded-xl bg-brand/10 text-brand' }, icon('library', 'size-5')),
+        h('span', {}, h('b', { class: 'block text-sm' }, 'آموزش‌های تکمیلی'), h('small', { class: 'mt-1 block text-xs text-muted' }, 'مسیرهای مستقل برای یادگیری بیشتر')),
+      ),
+      h('span', { class: 'flex items-center gap-2 text-xs font-bold text-brand' }, badge(digits(supplementary.length) + ' مسیر', 'muted'), icon('arrow-left', 'size-4')),
     ) : null,
+  ))
+}
+
+route('#/learn/supplementary', async () => {
+  if (!requireLearner()) return
+  page().innerHTML = ''
+  page().append(loadingRow('در حال دریافت آموزش‌های تکمیلی…'))
+  try {
+    const paths = await api.get('/learning/paths')
+    renderSupplementaryPaths(paths || [])
+  } catch (error) {
+    renderError(error.message)
+  }
+}, { replace: true })
+
+function renderSupplementaryPaths(paths) {
+  const root = page()
+  root.innerHTML = ''
+  const supplementary = paths.filter((path) => Number(path.is_primary) !== 1)
+  const lessonCount = supplementary.reduce((sum, path) => sum + (path.modules || []).reduce((count, module) => count + (module.lessons || []).length, 0), 0)
+  root.append(h('div', { class: 'space-y-5' },
+    h('a', { href: '#/learn', class: 'inline-flex items-center gap-2 text-sm font-bold text-brand hover:underline' }, icon('arrow-right', 'size-4'), 'بازگشت به مسیر اصلی'),
+    h('section', { class: 'rounded-2xl border border-brand/20 bg-gradient-to-l from-brand/10 to-panel p-5 sm:p-7' },
+      badge('مسیر مستقل', 'brand'),
+      h('h1', { class: 'mt-3 text-2xl font-black' }, 'آموزش‌های تکمیلی'),
+      h('p', { class: 'mt-2 text-sm leading-7 text-muted' }, 'این آموزش‌ها مستقل از مسیر اصلی هستند و می‌توانید متناسب با نیاز و علاقه خود آن‌ها را دنبال کنید.'),
+      h('div', { class: 'mt-4 flex flex-wrap gap-3 text-xs text-muted' },
+        h('span', {}, icon('library', 'size-4 inline-block ml-1'), digits(supplementary.length) + ' مسیر آموزشی'),
+        h('span', {}, icon('book-open', 'size-4 inline-block ml-1'), digits(lessonCount) + ' درس'),
+      ),
+    ),
+    supplementary.length
+      ? h('div', { class: 'space-y-6' }, ...supplementary.map((path) => h('section', { class: 'rounded-2xl border border-line bg-panel/40 p-4 sm:p-5' },
+          h('div', { class: 'mb-4' }, h('h2', { class: 'text-lg font-black' }, path.title), path.description ? h('p', { class: 'mt-1 text-sm leading-6 text-muted' }, path.description) : null),
+          renderPath(path, false),
+        )))
+      : emptyState('هنوز آموزش تکمیلی منتشر نشده است', 'با انتشار مسیرهای تکمیلی، آن‌ها در این بخش نمایش داده می‌شوند.'),
   ))
 }
 
@@ -155,7 +194,7 @@ function renderLesson(data) {
     discussionHost,
   ))
   root.append(h('div', { class: 'space-y-4' },
-    h('a', { href: '#/learn', class: 'inline-flex items-center gap-2 text-sm font-bold text-brand hover:underline' }, icon('arrow-right', 'size-4'), 'بازگشت به فهرست آموزش‌ها'),
+    h('a', { href: Number(lesson.path_is_primary) === 1 ? '#/learn' : '#/learn/supplementary', class: 'inline-flex items-center gap-2 text-sm font-bold text-brand hover:underline' }, icon('arrow-right', 'size-4'), Number(lesson.path_is_primary) === 1 ? 'بازگشت به مسیر اصلی' : 'بازگشت به آموزش‌های تکمیلی'),
     h('section', { class: 'rounded-2xl border border-brand/20 bg-gradient-to-l from-brand/15 to-panel p-4 sm:p-6' },
       h('p', { class: 'text-xs font-bold text-brand' }, data.lesson.path_title || 'آموزش همراه مالی'),
       h('h1', { class: 'mt-2 text-xl font-black sm:text-2xl' }, lesson.title),
