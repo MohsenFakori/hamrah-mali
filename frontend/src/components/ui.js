@@ -37,6 +37,7 @@ export function button(text, opts = {}) {
     cta: 'gradient-cta text-ink',
     secondary: 'border border-line text-slate-100 hover:bg-white/5',
     ghost: 'text-muted hover:bg-white/5',
+    danger: 'bg-red-600 text-white shadow-sm hover:bg-red-700',
   }
   const btn = h('button', {
     class: `rounded-xl px-4 py-2.5 text-xs font-bold ${styles[opts.style || 'primary']} ${opts.disabled ? 'opacity-40 cursor-not-allowed' : ''}`,
