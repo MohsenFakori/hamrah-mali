@@ -253,6 +253,12 @@ function createBlockEditor(initial = [], lessonDetail = null) {
   const models = (initial || []).map((block) => ({ id: block.id, block_type: block.block_type, payload: { ...(block.payload || {}) }, read: null }))
   const host = h('div', { class: 'space-y-2' })
   const addType = select({}, BLOCK_OPTIONS.map(([value, label]) => ({ value, label })))
+  const syncModels = () => models.forEach((model) => {
+    if (!model.read) return
+    const current = model.read()
+    model.block_type = current.block_type
+    model.payload = current.payload
+  })
   const render = () => {
     host.innerHTML = ''
     models.forEach((model, index) => {
@@ -338,7 +344,7 @@ function createBlockEditor(initial = [], lessonDetail = null) {
         readPayload = () => ({ checklist_id: checklist.value })
       }
       model.read = () => ({ ...(model.id ? { id: model.id } : {}), block_type: typeSelect.value, payload: readPayload() })
-      typeSelect.addEventListener('change', () => { model.block_type = typeSelect.value; model.payload = {}; render() })
+      typeSelect.addEventListener('change', () => { syncModels(); model.block_type = typeSelect.value; model.payload = {}; render() })
       const controls = h('div', { class: 'flex items-center gap-1' },
         button('↑', { style: 'ghost', disabled: index === 0, onclick: () => { [models[index - 1], models[index]] = [models[index], models[index - 1]]; render() } }),
         button('↓', { style: 'ghost', disabled: index === models.length - 1, onclick: () => { [models[index + 1], models[index]] = [models[index], models[index + 1]]; render() } }),
@@ -352,6 +358,7 @@ function createBlockEditor(initial = [], lessonDetail = null) {
     })
   }
   const addButton = button('افزودن بلوک', { style: 'secondary', onclick: () => {
+    syncModels()
     models.push({ block_type: addType.value, payload: {}, read: null })
     render()
   } })
@@ -362,6 +369,9 @@ function createBlockEditor(initial = [], lessonDetail = null) {
 function createExerciseEditor(initial = []) {
   const models = (initial || []).map((item) => ({ ...item }))
   const host = h('div', { class: 'space-y-2' })
+  const syncModels = () => models.forEach((model) => {
+    if (model.read) Object.assign(model, model.read())
+  })
   const render = () => {
     host.innerHTML = ''
     models.forEach((model, index) => {
@@ -382,7 +392,7 @@ function createExerciseEditor(initial = []) {
       const required = h('input', { type: 'checkbox', class: 'ml-2', checked: Boolean(Number(model.is_required)) })
       model.read = () => ({ ...(model.id ? { id: model.id } : {}), title: title.value, instructions: instructions.value, exercise_type: type.value, completion_rule: model.completion_rule || 'manual', status: status.value, is_required: required.checked })
       host.append(h('article', { class: 'rounded-xl border border-slate-200 bg-slate-50 p-3' },
-        h('div', { class: 'mb-2 flex items-center justify-between gap-2' }, h('b', { class: 'text-xs text-slate-800' }, 'تمرین ' + faDigits(String(index + 1))), button('حذف', { style: 'ghost', onclick: () => { models.splice(index, 1); render() } })),
+        h('div', { class: 'mb-2 flex items-center justify-between gap-2' }, h('b', { class: 'text-xs text-slate-800' }, 'تمرین ' + faDigits(String(index + 1))), button('حذف', { style: 'ghost', onclick: () => { syncModels(); models.splice(index, 1); render() } })),
         field('عنوان تمرین', title), field('دستور انجام', instructions),
         h('div', { class: 'grid grid-cols-2 gap-2' }, field('نوع تمرین', type), field('وضعیت', status)),
         h('label', { class: 'flex items-center text-xs text-slate-700' }, required, 'ارسال این تمرین برای بازشدن درس بعدی ضروری باشد'),
@@ -392,7 +402,7 @@ function createExerciseEditor(initial = []) {
   render()
   return {
     host,
-    add: button('افزودن تمرین', { style: 'secondary', onclick: () => { models.push({ title: '', instructions: '', exercise_type: 'reflection', status: 'active', is_required: false }); render() } }),
+    add: button('افزودن تمرین', { style: 'secondary', onclick: () => { syncModels(); models.push({ title: '', instructions: '', exercise_type: 'reflection', status: 'active', is_required: false }); render() } }),
     getExercises: () => models.map((model) => model.read()),
   }
 }
@@ -400,6 +410,12 @@ function createExerciseEditor(initial = []) {
 function createChecklistEditor(initial = []) {
   const models = (initial || []).map((item) => ({ ...item, items: (item.items || []).map((entry) => ({ ...entry })) }))
   const host = h('div', { class: 'space-y-2' })
+  const syncModels = () => models.forEach((model) => {
+    if (model.read) Object.assign(model, model.read())
+  })
+  const syncItems = (model) => model.items.forEach((item) => {
+    if (item.read) Object.assign(item, item.read())
+  })
   const render = () => {
     host.innerHTML = ''
     models.forEach((model, index) => {
@@ -417,24 +433,24 @@ function createChecklistEditor(initial = []) {
             h('span', { class: 'text-[10px] text-slate-400' }, faDigits(String(itemIndex + 1))),
             h('div', { class: 'min-w-[140px] flex-1' }, label),
             h('label', { class: 'flex items-center text-[10px] text-slate-600' }, itemRequired, 'ضروری'),
-            button('×', { style: 'ghost', onclick: () => { model.items.splice(itemIndex, 1); renderItems() } }),
+            button('×', { style: 'ghost', onclick: () => { syncItems(model); model.items.splice(itemIndex, 1); renderItems() } }),
           ))
         })
       }
       renderItems()
       model.read = () => ({ ...(model.id ? { id: model.id } : {}), title: title.value, description: description.value, is_required: required.checked, items: model.items.map((item) => item.read()) })
       host.append(h('article', { class: 'rounded-xl border border-slate-200 bg-slate-50 p-3' },
-        h('div', { class: 'mb-2 flex items-center justify-between gap-2' }, h('b', { class: 'text-xs text-slate-800' }, 'چک‌لیست ' + faDigits(String(index + 1))), button('حذف', { style: 'ghost', onclick: () => { models.splice(index, 1); render() } })),
+        h('div', { class: 'mb-2 flex items-center justify-between gap-2' }, h('b', { class: 'text-xs text-slate-800' }, 'چک‌لیست ' + faDigits(String(index + 1))), button('حذف', { style: 'ghost', onclick: () => { syncModels(); models.splice(index, 1); render() } })),
         field('عنوان چک‌لیست', title), field('توضیح', description),
         h('label', { class: 'flex items-center text-xs text-slate-700' }, required, 'تکمیل این چک‌لیست برای بازشدن درس بعدی ضروری باشد'),
-        h('div', { class: 'mt-3 border-t border-slate-200 pt-2' }, h('div', { class: 'mb-2 flex items-center justify-between' }, h('b', { class: 'text-xs text-slate-700' }, 'موارد چک‌لیست'), button('افزودن مورد', { style: 'secondary', onclick: () => { model.items.push({ label: '', required: true }); renderItems() } })), itemsHost),
+        h('div', { class: 'mt-3 border-t border-slate-200 pt-2' }, h('div', { class: 'mb-2 flex items-center justify-between' }, h('b', { class: 'text-xs text-slate-700' }, 'موارد چک‌لیست'), button('افزودن مورد', { style: 'secondary', onclick: () => { syncItems(model); model.items.push({ label: '', required: true }); renderItems() } })), itemsHost),
       ))
     })
   }
   render()
   return {
     host,
-    add: button('افزودن چک‌لیست', { style: 'secondary', onclick: () => { models.push({ title: '', description: '', is_required: false, items: [{ label: '', required: true }] }); render() } }),
+    add: button('افزودن چک‌لیست', { style: 'secondary', onclick: () => { syncModels(); models.push({ title: '', description: '', is_required: false, items: [{ label: '', required: true }] }); render() } }),
     getChecklists: () => models.map((model) => model.read()),
   }
 }
