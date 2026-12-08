@@ -179,6 +179,7 @@ body.admin-mode [role="dialog"] select option { color: #0f172a; background: #fff
 body.admin-mode [role="dialog"] button:not(.gradient-brand):not(.gradient-cta) {
   color: #334155;
 }
+body.admin-mode [role="dialog"] button.bg-red-600 { color: #ffffff !important; }
 body.admin-mode [role="dialog"] button.gradient-brand { color: #ffffff !important; }
 body.admin-mode [role="dialog"] button.gradient-cta { color: #172033 !important; }
 body.admin-mode [role="dialog"] button:focus-visible,
