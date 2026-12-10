@@ -246,6 +246,7 @@ function renderLesson(data) {
             h('div', { class: 'flex items-center justify-between gap-2' }, h('b', { class: 'text-sm' }, tool.name), tool.relationship_type === 'required' ? badge('ضروری', 'warning') : badge('تکمیلی', 'muted')),
             h('p', { class: 'mt-1 text-xs leading-6 text-muted' }, tool.description || ''),
             h('a', { href: tool.slug ? toolHref(tool.slug) : '#/entry', class: 'mt-2 inline-flex text-xs font-bold text-brand' }, 'رفتن به ابزار ', icon('arrow-left', 'size-3')),
+            tool.education_url ? h('a', { href: tool.education_url, target: '_blank', rel: 'noopener noreferrer', class: 'mt-2 mr-3 inline-flex text-xs font-semibold text-muted underline underline-offset-4' }, 'آموزش این ابزار ↗') : null,
           )),
         )) : null,
         card('پیشرفت درس', h('div', { class: 'space-y-2 text-sm' },
@@ -323,6 +324,7 @@ function renderBlock(block) {
       h('b', { class: 'text-sm' }, tool.name),
       h('p', { class: 'mt-1 text-xs leading-6 text-muted' }, tool.description || 'ابزار اجرایی مرتبط با این درس'),
       h('a', { href: toolHref(tool.slug), class: 'mt-2 inline-flex items-center gap-1 text-xs font-bold text-brand' }, 'بازکردن ابزار', icon('arrow-left', 'size-3')),
+      tool.education_url ? h('a', { href: tool.education_url, target: '_blank', rel: 'noopener noreferrer', class: 'mt-2 mr-3 inline-flex text-xs font-semibold text-muted underline underline-offset-4' }, 'آموزش این ابزار ↗') : null,
     ) : null
   }
   if (block.block_type === 'engagement') return engagementCard(payload.form_id)
