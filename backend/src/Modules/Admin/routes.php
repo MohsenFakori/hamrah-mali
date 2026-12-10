@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace HamrahMali\Modules\Admin;
 
 use HamrahMali\Core\AuthContext;
+use HamrahMali\Core\Database;
 use HamrahMali\Core\HttpException;
 use HamrahMali\Core\Request;
 use HamrahMali\Core\Response;
@@ -17,6 +18,14 @@ return function (\HamrahMali\Core\Router $router): void {
         AuthContext::require($permission);
         return $user;
     };
+
+    // فهرست ابزارهای فعال برای محیط کاربر؛ لینک آموزش در صورت تنظیم نمایش داده می‌شود.
+    $router->get('/api/v1/tools', function (Request $req): Response {
+        $user = AuthContext::resolve($req);
+        if (!$user) throw HttpException::unauthorized();
+        $items = Database::pdo()->query("SELECT id,name,slug,description,education_url,tool_type FROM tools WHERE status='active' ORDER BY name")->fetchAll();
+        return Response::success($items);
+    });
 
     $router->group('/api/v1/admin', function (\HamrahMali\Core\Router $r) use ($guard): void {
 
