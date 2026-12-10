@@ -13,6 +13,7 @@ const NAV = [
   { hash: '#/status', label: 'وضعیت مالی', ic: 'chart-no-axes-combined' },
   { hash: '#/entry', label: 'ثبت اطلاعات', ic: 'plus-circle' },
   { hash: '#/learn', label: 'یادگیری', ic: 'graduation-cap' },
+  { hash: '#/tools', label: 'ابزارها', ic: 'wrench' },
 ]
 
 export function mount(el) {
@@ -59,6 +60,8 @@ export function mount(el) {
     { title: 'یادگیری و تحلیل', items: [
       { hash: '#/learn', label: 'آموزش‌ها', ic: 'graduation-cap' },
       { hash: '#/learn/supplementary', label: 'آموزش‌های تکمیلی', ic: 'library' },
+      { hash: '#/tools', label: 'ابزارها و راهنماها', ic: 'wrench' },
+      { hash: '#/pledge', label: 'پیمان رشد مالی', ic: 'file-check' },
       { hash: '#/reports', label: 'گزارش‌ها', ic: 'file-chart-column' },
     ]},
     { title: 'ابزارها و پشتیبانی', items: [
@@ -184,6 +187,16 @@ async function loadWorkspaceAccess() {
         ),
       )
     }
+    // پیمان همیشه از محیط کاربر در دسترس است؛ در صورت نیاز فقط یادآوری نمایش داده می‌شود.
+    try {
+      const pledge = await api.get('/pledge')
+      if (pledge.needs_acceptance) {
+        account?.append(h('a', { href: '#/pledge', class: 'mt-3 block rounded-xl border border-amber-400/25 bg-amber-400/10 p-3 text-xs leading-6 text-amber-200 hover:bg-amber-400/15' },
+          h('span', { class: 'block font-bold' }, 'یادآوری پیمان رشد مالی'),
+          h('span', {}, 'برای ثبت تعهد شخصی خود می‌توانید پیمان را مطالعه و امضا کنید.'),
+        ))
+      }
+    } catch { /* یادآوری پیمان نباید مانع نمایش محیط کاربری شود. */ }
     if (access.is_admin) {
       const adminEntry = document.getElementById('sidebar-admin-entry')
       if (adminEntry) {
