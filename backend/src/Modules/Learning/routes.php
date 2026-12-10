@@ -51,14 +51,6 @@ return function (\HamrahMali\Core\Router $router): void {
             $admin($req);
             return Response::success(LearningAdminService::getLesson($req->params['id']));
         });
-        $r->get('/lessons/{id}/revisions', function (Request $req) use ($admin): Response {
-            $admin($req);
-            return Response::success(LearningAdminService::listRevisions($req->params['id']));
-        });
-        $r->get('/lessons/{id}/revisions/{revisionId}', function (Request $req) use ($admin): Response {
-            $admin($req);
-            return Response::success(LearningAdminService::getRevision($req->params['id'], $req->params['revisionId']));
-        });
         $r->post('/lessons', function (Request $req) use ($admin): Response {
             $actor = $admin($req);
             return Response::success(LearningAdminService::saveLesson($req->body(), $actor['id']));
