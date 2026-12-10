@@ -7,6 +7,7 @@ namespace HamrahMali\Database;
 use PDO;
 use HamrahMali\Database\Migrations\LearningPlatformV1;
 use HamrahMali\Database\Migrations\LearningPlatformV2;
+use HamrahMali\Database\Migrations\LearningPlatformV3;
 
 /**
  * مهاجر افزایشی و نسخه‌بندی‌شده.
@@ -29,6 +30,9 @@ final class MigrationRunner
             },
             '20261208_learning_platform_v2' => static function () use ($pdo, $driver): void {
                 LearningPlatformV2::up($pdo, $driver);
+            },
+            '20261210_learning_platform_v3' => static function () use ($pdo, $driver): void {
+                LearningPlatformV3::up($pdo, $driver);
             },
         ];
 
