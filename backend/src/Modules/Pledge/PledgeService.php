@@ -37,6 +37,8 @@ final class PledgeService
         return [
             'title' => self::setting('financial_pledge_title', self::DEFAULT_TITLE),
             'text' => self::setting('financial_pledge_text', self::DEFAULT_TEXT),
+            'intro' => self::setting('financial_pledge_intro', 'پیمان رشد مالی یک تعهد شخصی و آموزشی برای حرکت آگاهانه‌تر در مسیر مدیریت و رشد مالی است.'),
+            'learning_url' => self::setting('financial_pledge_learning_url', ''),
             'renewal_days' => max(0, (int)self::setting('financial_pledge_renewal_days', '365')),
         ];
     }
@@ -85,6 +87,10 @@ final class PledgeService
         $title = trim((string)($input['title'] ?? ''));
         $text = trim((string)($input['text'] ?? ''));
         $days = filter_var($input['renewal_days'] ?? null, FILTER_VALIDATE_INT);
+        $intro = trim((string)($input['intro'] ?? ''));
+        $learningUrl = trim((string)($input['learning_url'] ?? ''));
+        if ($intro !== '' && mb_strlen($intro) > 2000) throw HttpException::unprocessable('توضیح پیمان بیش از حد طولانی است.');
+        if ($learningUrl !== '' && (!filter_var($learningUrl, FILTER_VALIDATE_URL) || !in_array(strtolower((string)parse_url($learningUrl, PHP_URL_SCHEME)), ['http', 'https'], true))) throw HttpException::unprocessable('لینک آموزش باید یک نشانی معتبر HTTP یا HTTPS باشد.');
         if ($title === '' || mb_strlen($title) > 160) throw HttpException::unprocessable('عنوان پیمان الزامی و حداکثر ۱۶۰ نویسه است.');
         if ($text === '' || mb_strlen($text) > 20000) throw HttpException::unprocessable('متن پیمان الزامی و حداکثر ۲۰ هزار نویسه است.');
         if ($days === false || $days < 0 || $days > 3650) throw HttpException::unprocessable('فاصله تجدید باید عددی بین صفر تا ۳۶۵۰ روز باشد.');
@@ -93,6 +99,8 @@ final class PledgeService
         $values = [
             'financial_pledge_title' => $title,
             'financial_pledge_text' => $text,
+            'financial_pledge_intro' => $intro,
+            'financial_pledge_learning_url' => $learningUrl,
             'financial_pledge_renewal_days' => (string)$days,
         ];
         foreach ($values as $key => $value) {
