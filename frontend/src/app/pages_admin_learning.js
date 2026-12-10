@@ -301,9 +301,9 @@ function createBlockEditor(initial = [], lessonDetail = null) {
         editor.append(field('موارد فهرست', items))
         readPayload = () => ({ items: items.value.split('\n').map((x) => x.trim()).filter(Boolean) })
       } else if (model.block_type === 'checkbox_list') {
-        const items = textArea((payload.items || []).join('\\n'), 'هر گزینه را در یک خط بنویسید', 8)
+        const items = textArea((payload.items || []).join('\n'), 'هر گزینه را در یک خط بنویسید', 8)
         editor.append(field('گزینه‌های چک‌باکس', items), h('p', { class: 'text-[10px] leading-5 text-slate-500' }, 'انتخاب کاربر فقط روی صفحه نمایش داده می‌شود و ذخیره یا برای عبور از درس استفاده نمی‌شود.'))
-        readPayload = () => ({ items: items.value.split('\\n').map((x) => x.trim()).filter(Boolean) })
+        readPayload = () => ({ items: items.value.split('\n').map((x) => x.trim()).filter(Boolean) })
       } else if (model.block_type === 'link') {
         const text = input({ placeholder: 'متن پیوند', value: payload.text || '' })
         const url = input({ placeholder: 'https://… یا مسیر داخلی', value: payload.url || '' })
