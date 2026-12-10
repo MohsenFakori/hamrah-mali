@@ -161,7 +161,7 @@ Campaigns در نسخه فعلی به نیاز اعلان‌های مدیریت�
 
 - شناسه درس، بلوک، فرم، سؤال و پاسخ پایدار است.
 - تغییر درس منتشرشده آن را به draft برمی‌گرداند تا نسخه اصلاح‌شده دوباره منتشر شود.
-- snapshot درس شامل بلوک‌ها، ابزارها، فرم‌های متصل، تمرین‌ها، چک‌لیست‌ها و شرایط عبور است.
+- محتوای درس مستقیماً ویرایش می‌شود و snapshot یا تاریخچه نسخه‌ای از درس نگهداری نمی‌شود. بلوک چک‌باکس فقط انتخاب موقت در مرورگر دارد و پاسخ آن ثبت نمی‌شود.
 - تغییر ساختار فرم منتشرشده، سؤال‌های قبلی را archive می‌کند و سؤال‌های جدید با شناسه تازه می‌سازد.
 - هر submission نسخه فرم و snapshot تعریف خود را نگه می‌دارد.
 - پیشرفت فعلی `user_lesson_progress` و بحث‌های `lesson_discussions` حفظ می‌شوند.
@@ -180,7 +180,7 @@ Campaigns در نسخه فعلی به نیاز اعلان‌های مدیریت�
 ## 11. مهاجرت و اجرای Schema
 
 - `MigrationRunner` با جدول `schema_migrations` نسخه migrationهای افزایشی را ثبت می‌کند.
-- migrationهای `LearningPlatformV1` و `LearningPlatformV2` جداول LMS/Engagement/Campaign و توکن‌های امضاشده رسانه را اضافه می‌کنند.
+- migrationهای `LearningPlatformV1` و `LearningPlatformV2` جداول LMS/Engagement/Campaign و توکن‌های امضاشده رسانه را اضافه می‌کنند؛ `LearningPlatformV3` جدول snapshot تاریخچه درس را حذف می‌کند.
 - migration جدید idempotent است و فقط جدول‌های جدید می‌سازد.
 - اجرای migration در bootstrap API انجام می‌شود و `Schema::create` نیز برای محیط تازه آن را اجرا می‌کند.
 - migration MySQL از implicit commit در DDL آگاه است؛ SQLite migration را در transaction اجرا می‌کند.
