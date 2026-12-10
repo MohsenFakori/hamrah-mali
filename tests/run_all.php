@@ -91,6 +91,9 @@ $pdo = Database::pdo();
 Schema::create($pdo, 'sqlite');
 $tables = $pdo->query("SELECT name FROM sqlite_master WHERE type='table'")->fetchAll(PDO::FETCH_COLUMN);
 check('۴۰+ جدول ساخته شد', count($tables) >= 40);
+check('جداول موتور آموزش/تعامل ساخته شدند', in_array('engagement_forms', $tables, true) && in_array('learning_content_blocks', $tables, true) && in_array('notification_campaigns', $tables, true));
+$migrationAgain = HamrahMali\Database\MigrationRunner::migrate($pdo, 'sqlite');
+check('اجرای مجدد migration بدون تغییر و خطا', count($migrationAgain) === 0);
 check('جدول sync_changes هست', in_array('sync_changes', $tables, true));
 check('جدول tombstone soft-delete (deleted_at) در financial_periods', str_contains((string)$pdo->query("SELECT sql FROM sqlite_master WHERE name='financial_periods'")->fetchColumn(), 'deleted_at'));
 
@@ -157,21 +160,63 @@ check('ورود موفق + توکن', ($loginData['token'] ?? null) !== null);
 $token = $loginData['token'];
 
 $authHeaders = ['content-type' => 'application/json', 'authorization' => 'Bearer ' . $token];
+
+// پیمان مستقل و اختیاری است؛ فقط آخرین زمان پذیرش نگهداری می‌شود.
+$req = new HamrahMali\Core\Request('GET', '/api/v1/pledge', [], [], [], $authHeaders);
+$pledgeStatus = (new HamrahMali\Core\Kernel())->handle($req);
+$pledgeData = json_decode($pledgeStatus->body(), true)['data'] ?? [];
+check('وضعیت پیمان کاربر جدید برای نمایش یادآوری دریافت می‌شود', $pledgeStatus->status() === 200 && ($pledgeData['needs_acceptance'] ?? false) === true);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/finance/snapshot', [], [], [], $authHeaders);
+$blockedFinance = (new HamrahMali\Core\Kernel())->handle($req);
+check('API مالی پیش از پذیرش پیمان نیز در دسترس است', $blockedFinance->status() === 200);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/pledge/accept', [], [], [], $authHeaders);
+$pledgeAccepted = (new HamrahMali\Core\Kernel())->handle($req);
+$acceptedAt = json_decode($pledgeAccepted->body(), true)['data']['accepted_at'] ?? null;
+$pledgeColumns = $pdo->query('PRAGMA table_info(financial_pledge_acceptances)')->fetchAll();
+check('پذیرش پیمان فقط زمان پذیرش را برمی‌گرداند', $pledgeAccepted->status() === 200 && $acceptedAt !== null && count($pledgeColumns) === 2);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/pledge', [], [], [], $authHeaders);
+$pledgeStatusAfter = (new HamrahMali\Core\Kernel())->handle($req);
+check('پس از پذیرش، پیمان دیگر مانع دسترسی نیست', $pledgeStatusAfter->status() === 200 && (json_decode($pledgeStatusAfter->body(), true)['data']['needs_acceptance'] ?? true) === false);
+
+$pdo->prepare('UPDATE system_settings SET value=? WHERE "key"=?')->execute(['1', 'financial_pledge_renewal_days']);
+$pdo->prepare('UPDATE financial_pledge_acceptances SET accepted_at=? WHERE user_id=?')->execute([gmdate('c', time() - 2 * 86400), $loginData['user']['id']]);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/finance/snapshot', [], [], [], $authHeaders);
+$renewalBlocked = (new HamrahMali\Core\Kernel())->handle($req);
+check('پس از پایان دوره تجدید فقط وضعیت یادآوری فعال می‌شود و API مالی باز می‌ماند', $renewalBlocked->status() === 200);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/pledge/accept', [], [], [], $authHeaders);
+$renewedPledge = (new HamrahMali\Core\Kernel())->handle($req);
+check('تأیید مجدد فقط تاریخ آخر را به‌روزرسانی می‌کند', $renewedPledge->status() === 200 && (json_decode($renewedPledge->body(), true)['data']['accepted_at'] ?? null) !== null);
+$pdo->prepare('UPDATE system_settings SET value=? WHERE "key"=?')->execute(['365', 'financial_pledge_renewal_days']);
 $req = new HamrahMali\Core\Request('POST', '/api/v1/finance/cash-flow', [], ['period_key' => '2026-10', 'income_total' => '500000000', 'expense_total' => '450000000', 'essential_expense_total' => '300000000'], [], $authHeaders);
 $resp = (new HamrahMali\Core\Kernel())->handle($req);
 check('ثبت جریان نقدی', $resp->status() === 200);
+
+$req = new HamrahMali\Core\Request('GET', '/api/v1/learning/paths', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$initialPaths = json_decode($resp->body(), true)['data'] ?? [];
+$primaryPath = array_values(array_filter($initialPaths, static fn($path) => (int)$path['is_primary'] === 1))[0] ?? null;
+$initialLessons = $primaryPath ? array_merge(...array_map(static fn($module) => $module['lessons'] ?? [], $primaryPath['modules'] ?? [])) : [];
+check('ایجاد خودکار مسیر اصلی شش‌درسی شامل درس صفر', $resp->status() === 200 && count($initialLessons) === 6 && ($initialLessons[0]['title'] ?? '') === 'ذهنیت و مقدمات');
+check('درس دوم مسیر اولیه تا تکمیل درس اول قفل است', count($initialLessons) === 6 && !empty($initialLessons[1]['locked']));
+
 
 // RBAC: کاربر عادی نباید به پنل مدیریت دسترسی داشته باشد
 $req = new HamrahMali\Core\Request('GET', '/api/v1/admin/dashboard', [], [], [], $authHeaders);
 $resp = (new HamrahMali\Core\Kernel())->handle($req);
 check('RBAC: کاربر عادی 403', $resp->status() === 403);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/admin/learning/paths', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('RBAC: کاربر عادی به مدیریت آموزش دسترسی ندارد', $resp->status() === 403);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/admin/engagement/forms', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('RBAC: کاربر عادی به مدیریت فرم‌ها دسترسی ندارد', $resp->status() === 403);
 
 // یک حساب واحد می‌تواند هم‌زمان مجوز کاربری و مدیریتی داشته باشد.
 $adminRoleId = HamrahMali\Core\Uuid::v4();
 $adminRoleCode = 'test_workspace_admin';
 $pdo->prepare('INSERT INTO roles (id, code, name, description, scope, is_system, created_at, updated_at) VALUES (?,?,?,?,?,0,?,?)')
     ->execute([$adminRoleId, $adminRoleCode, 'مدیر آزمایشی', 'نقش تست محیط مشترک', 'global', gmdate('c'), gmdate('c')]);
-foreach (['admin.dashboard.view', 'admin.roles.manage'] as $permissionCode) {
+foreach (['admin.dashboard.view', 'admin.roles.manage', 'admin.learning.manage', 'admin.notifications.manage'] as $permissionCode) {
     $permissionId = HamrahMali\Core\Uuid::v4();
     $pdo->prepare('INSERT INTO permissions (id, code, description, created_at) VALUES (?,?,?,?)')
         ->execute([$permissionId, $permissionCode, 'مجوز تست', gmdate('c')]);
@@ -179,6 +224,9 @@ foreach (['admin.dashboard.view', 'admin.roles.manage'] as $permissionCode) {
         ->execute([$adminRoleId, $permissionId]);
 }
 $accountId = $loginData['user']['id'];
+$foreignUserId = HamrahMali\Core\Uuid::v4();
+$pdo->prepare('INSERT INTO users (id,mobile,password_hash,display_name,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?)')
+    ->execute([$foreignUserId, '09150000010', 'x', 'کاربر دوم آزمایشی', 'active', gmdate('c'), gmdate('c')]);
 HamrahMali\Modules\Access\RbacService::assignRole($accountId, $adminRoleCode);
 HamrahMali\Modules\Access\RbacService::assignRole($accountId, $adminRoleCode);
 $roleCount = $pdo->prepare('SELECT COUNT(*) FROM user_roles WHERE user_id = ? AND role_id = ?');
@@ -192,7 +240,407 @@ check('هویت مشترک: نقش و مجوز مدیر در حساب کاربر
 
 $req = new HamrahMali\Core\Request('GET', '/api/v1/admin/roles', [], [], [], $authHeaders);
 $resp = (new HamrahMali\Core\Kernel())->handle($req);
+
 check('هویت مشترک: همان توکن به API مدیریت دسترسی دارد', $resp->status() === 200);
+
+// موتور تعاملی مشترک: ساخت فرم آزمون، انتشار، حذف کلید پاسخ از API عمومی و ثبت نتیجه
+$quizBody = [
+    'title' => 'آزمون یکپارچگی',
+    'description' => 'فرم آزمایشی',
+    'form_type' => 'quiz',
+    'pass_score' => 60,
+    'questions' => [[
+        'question_type' => 'single_choice',
+        'prompt' => 'پاسخ صحیح کدام است؟',
+        'is_required' => true,
+        'points' => 10,
+        'options' => [
+            ['label' => 'گزینه درست', 'is_correct' => true],
+            ['label' => 'گزینه نادرست', 'is_correct' => false],
+        ],
+    ]],
+];
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/engagement/forms', [], $quizBody, [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$quiz = json_decode($resp->body(), true)['data'] ?? [];
+$quizId = $quiz['id'] ?? '';
+$optionId = $quiz['questions'][0]['options'][0]['id'] ?? '';
+check('مدیر دارای مجوز می‌تواند فرم آزمون بسازد', $resp->status() === 200 && $quizId !== '' && $optionId !== '');
+
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/engagement/forms/' . $quizId . '/publish', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('انتشار فرم آزمون', $resp->status() === 200);
+
+$req = new HamrahMali\Core\Request('GET', '/api/v1/engagement/forms/' . $quizId, [], [], [], []);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$publicQuiz = json_decode($resp->body(), true)['data'] ?? [];
+$publicOption = $publicQuiz['questions'][0]['options'][0] ?? [];
+check('API عمومی کلید پاسخ صحیح را افشا نمی‌کند', $resp->status() === 200 && !array_key_exists('is_correct', $publicOption));
+
+$req = new HamrahMali\Core\Request('POST', '/api/v1/engagement/forms/' . $quizId . '/submissions', [], ['answers' => [['question_id' => $quiz['questions'][0]['id'], 'option_ids' => [$optionId]]]], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$submission = json_decode($resp->body(), true)['data'] ?? [];
+check('ثبت پاسخ آزمون و محاسبه نمره در Backend', $resp->status() === 200 && (float)($submission['score'] ?? -1) === 10.0 && ($submission['passed'] ?? null) === true);
+
+$req = new HamrahMali\Core\Request('GET', '/api/v1/admin/engagement/forms/' . $quizId . '/report', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$report = json_decode($resp->body(), true)['data'] ?? [];
+check('گزارش پاسخ‌های فرم در پنل مدیریت', $resp->status() === 200 && (int)($report['summary']['total'] ?? 0) === 1);
+
+// سؤال امتیازدهی باید پاسخ صریح و در بازه ۱ تا ۵ داشته باشد.
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/engagement/forms', [], [
+    'title' => 'ارزیابی امتیازی',
+    'form_type' => 'survey',
+    'questions' => [['question_type' => 'rating', 'prompt' => 'کیفیت این آموزش را ارزیابی کنید.', 'is_required' => true]],
+], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$ratingForm = json_decode($resp->body(), true)['data'] ?? [];
+$ratingFormId = $ratingForm['id'] ?? '';
+$ratingQuestionId = $ratingForm['questions'][0]['id'] ?? '';
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/engagement/forms/' . $ratingFormId . '/publish', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/engagement/forms/' . $ratingFormId . '/submissions', [], ['answers' => [['question_id' => $ratingQuestionId]]], [], $authHeaders);
+$emptyRating = (new HamrahMali\Core\Kernel())->handle($req);
+check('سؤال امتیازدهی اجباری بدون انتخاب رد می‌شود', $emptyRating->status() === 422);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/engagement/forms/' . $ratingFormId . '/submissions', [], ['answers' => [['question_id' => $ratingQuestionId, 'numeric_value' => 6]]], [], $authHeaders);
+$invalidRating = (new HamrahMali\Core\Kernel())->handle($req);
+check('امتیاز خارج از بازه ۱ تا ۵ رد می‌شود', $invalidRating->status() === 422);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/engagement/forms/' . $ratingFormId . '/submissions', [], ['answers' => [['question_id' => $ratingQuestionId, 'numeric_value' => 4]]], [], $authHeaders);
+$validRating = (new HamrahMali\Core\Kernel())->handle($req);
+check('امتیاز معتبر ثبت می‌شود', $validRating->status() === 200);
+
+// اتصال فرم منتشرشده به اعلان مدیریتی و ثبت delivery مستقل از پاسخ فرم
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/notifications/broadcast', [], [
+    'target' => 'all',
+    'title' => 'نظرسنجی آزمایشی',
+    'body' => 'لطفاً در این نظرسنجی شرکت کنید.',
+    'engagement_form_id' => $quizId,
+], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$campaign = json_decode($resp->body(), true)['data'] ?? [];
+if ($resp->status() !== 200) echo "  broadcast diagnostic: HTTP " . $resp->status() . " " . $resp->body() . "\n";
+check('ارسال اعلان با فرم تعاملی متصل', $resp->status() === 200 && !empty($campaign['campaign_id']) && (int)($campaign['sent'] ?? 0) >= 1);
+$campaignForm = $pdo->prepare('SELECT COUNT(*) FROM campaign_engagements WHERE campaign_id=? AND form_id=?');
+$campaignForm->execute([$campaign['campaign_id'] ?? '', $quizId]);
+check('رابطه کمپین و فرم به‌صورت مستقل ذخیره می‌شود', (int)$campaignForm->fetchColumn() === 1);
+$delivery = $pdo->prepare('SELECT COUNT(*) FROM notification_campaign_deliveries WHERE campaign_id=? AND notification_id IS NOT NULL');
+$delivery->execute([$campaign['campaign_id'] ?? '']);
+check('تحویل اعلان کمپین ثبت می‌شود', (int)$delivery->fetchColumn() >= 1);
+
+// نسخه جدید فرم نباید پاسخ‌های نسخه قبلی را حذف یا با سؤال‌های جدید مخلوط کند.
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/engagement/forms', [], [
+    'id' => $quizId,
+    'title' => 'آزمون یکپارچگی نسخه دوم',
+    'form_type' => 'quiz',
+    'pass_score' => 60,
+    'questions' => [[
+        'question_type' => 'single_choice',
+        'prompt' => 'سؤال نسخه دوم چیست؟',
+        'is_required' => true,
+        'points' => 5,
+        'options' => [['label' => 'پاسخ الف', 'is_correct' => true], ['label' => 'پاسخ ب', 'is_correct' => false]],
+    ]],
+], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/engagement/forms/' . $quizId . '/publish', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/admin/engagement/forms/' . $quizId . '/report', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$versionedReport = json_decode($resp->body(), true)['data'] ?? [];
+check('تاریخچه پاسخ‌های نسخه قبلی فرم حفظ می‌شود', $resp->status() === 200 && count($versionedReport['questions'] ?? []) === 2 && !empty($versionedReport['questions'][0]['archived']));
+$req = new HamrahMali\Core\Request('GET', '/api/v1/admin/engagement/forms/' . $quizId . '/export', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$export = json_decode($resp->body(), true)['data'] ?? [];
+$csv = base64_decode($export['csv_base64'] ?? '', true);
+check('خروجی CSV شامل پاسخ‌های تاریخی است', $resp->status() === 200 && is_string($csv) && str_contains($csv, 'پاسخ صحیح کدام است؟'));
+
+
+
+// مسیر اصلی باید تکمیل درس قبلی و ابزار ضروری متصل به آن را در Backend enforce کند.
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/paths', [], ['title' => 'مسیر آزمایشی قفل درس', 'status' => 'published', 'is_primary' => true], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$pathId = json_decode($resp->body(), true)['data']['id'] ?? '';
+check('ایجاد مسیر اصلی از پنل مدیریت', $resp->status() === 200 && $pathId !== '');
+
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/modules', [], ['learning_path_id' => $pathId, 'title' => 'بخش اول', 'status' => 'published', 'sort_order' => 1], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$moduleId = json_decode($resp->body(), true)['data']['id'] ?? '';
+check('ایجاد بخش آموزشی از پنل مدیریت', $resp->status() === 200 && $moduleId !== '');
+
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons', [], ['module_id' => $moduleId, 'title' => 'درس اول', 'summary' => 'درس آزمایشی', 'status' => 'draft', 'sort_order' => 1], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$lessonOne = json_decode($resp->body(), true)['data']['id'] ?? '';
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons', [], ['module_id' => $moduleId, 'title' => 'درس دوم', 'summary' => 'درس بعدی', 'status' => 'draft', 'sort_order' => 2], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$lessonTwo = json_decode($resp->body(), true)['data']['id'] ?? '';
+check('ایجاد درس‌های قابل مدیریت بدون تغییر کد', $lessonOne !== '' && $lessonTwo !== '');
+
+$assetReq = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/assets/external', [], ['url' => 'https://cdn.example.com/lesson-intro.mp4', 'media_type' => 'video', 'mime_type' => 'video/mp4'], [], $authHeaders);
+$assetResp = (new HamrahMali\Core\Kernel())->handle($assetReq);
+$asset = json_decode($assetResp->body(), true)['data'] ?? [];
+$externalAssetId = $asset['id'] ?? '';
+check('ثبت رسانه خارجی HTTPS در کتابخانه', $assetResp->status() === 200 && $externalAssetId !== '');
+$localAssetId = HamrahMali\Core\Uuid::v4();
+$mediaDir = dirname(__DIR__) . '/backend/storage/media/test';
+if (!is_dir($mediaDir)) mkdir($mediaDir, 0775, true);
+file_put_contents($mediaDir . '/learning-test.bin', '0123456789');
+$pdo->prepare('INSERT INTO media_assets (id,storage_key,media_type,mime_type,file_size,status,created_at) VALUES (?,?,?,?,?,?,?)')
+    ->execute([$localAssetId, 'media/test/learning-test.bin', 'file', 'application/pdf', 10, 'ready', gmdate('c')]);
+$lockedAssetId = HamrahMali\Core\Uuid::v4();
+file_put_contents($mediaDir . '/learning-test-locked.bin', 'abcdefghij');
+$pdo->prepare('INSERT INTO media_assets (id,storage_key,media_type,mime_type,file_size,status,created_at) VALUES (?,?,?,?,?,?,?)')
+    ->execute([$lockedAssetId, 'media/test/learning-test-locked.bin', 'file', 'application/pdf', 10, 'ready', gmdate('c')]);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons/' . $lessonTwo . '/blocks', [], ['blocks' => [
+    ['block_type' => 'file', 'payload' => ['asset_id' => $lockedAssetId, 'title' => 'فایل درس قفل‌شده']],
+]], [], $authHeaders);
+$lockedBlockResp = (new HamrahMali\Core\Kernel())->handle($req);
+check('رسانه درس بعدی به همان درس متصل می‌شود', $lockedBlockResp->status() === 200);
+
+$badAssetReq = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/assets/external', [], ['url' => 'http://example.com/file.mp4', 'media_type' => 'video'], [], $authHeaders);
+$badAssetResp = (new HamrahMali\Core\Kernel())->handle($badAssetReq);
+check('ردکردن رسانه خارجی ناامن HTTP', $badAssetResp->status() === 422);
+
+$toolId = HamrahMali\Core\Uuid::v4();
+$assetToolId = HamrahMali\Core\Uuid::v4();
+$incomeToolId = HamrahMali\Core\Uuid::v4();
+$expenseToolId = HamrahMali\Core\Uuid::v4();
+$toolInsert = $pdo->prepare('INSERT INTO tools (id,name,slug,description,tool_type,status,version,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)');
+$toolInsert->execute([$toolId, 'ابزار آزمایشی ثبت دارایی', 'test-tool-run', 'ابزار تست قفل', 'form', 'active', 1, gmdate('c'), gmdate('c')]);
+$toolInsert->execute([$assetToolId, 'ثبت دارایی', 'test-assets', 'ثبت دارایی کاربر', 'form', 'active', 1, gmdate('c'), gmdate('c')]);
+$toolInsert->execute([$incomeToolId, 'ثبت درآمد', 'test-income', 'ثبت درآمد کاربر', 'form', 'active', 1, gmdate('c'), gmdate('c')]);
+$toolInsert->execute([$expenseToolId, 'ثبت مخارج', 'test-expenses', 'ثبت مخارج کاربر', 'form', 'active', 1, gmdate('c'), gmdate('c')]);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons/' . $lessonOne . '/tools', [], ['tools' => [
+    ['tool_id' => $toolId, 'is_required' => true, 'completion_check' => 'tool_run'],
+    ['tool_id' => $assetToolId, 'is_required' => true, 'completion_check' => 'assets_registered'],
+    ['tool_id' => $incomeToolId, 'is_required' => true, 'completion_check' => 'income_registered'],
+    ['tool_id' => $expenseToolId, 'is_required' => true, 'completion_check' => 'expenses_registered'],
+]], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('اتصال ابزار ضروری به درس', $resp->status() === 200);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons/' . $lessonOne . '/blocks', [], ['blocks' => [
+    ['block_type' => 'table', 'payload' => ['headers' => ['ستون اول', 'ستون دوم'], 'rows' => [['فقط یک سلول']]]],
+]], [], $authHeaders);
+$invalidTableResp = (new HamrahMali\Core\Kernel())->handle($req);
+check('ردکردن جدول با تعداد سلول ناسازگار در Backend', $invalidTableResp->status() === 422);
+
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons/' . $lessonOne . '/blocks', [], ['blocks' => [
+    ['block_type' => 'rich_text', 'payload' => ['content' => 'متن نمونه درس']],
+    ['block_type' => 'video', 'payload' => ['asset_id' => $externalAssetId, 'title' => 'ویدئوی آغازین']],
+    ['block_type' => 'file', 'payload' => ['asset_id' => $localAssetId, 'title' => 'فایل نمونه']],
+    ['block_type' => 'tool', 'payload' => ['tool_id' => $toolId]],
+    ['block_type' => 'checkbox_list', 'payload' => ['items' => ['بند اول پیمان', 'بند دوم پیمان']]],
+]], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('ذخیره بلوک‌های متن، ویدئو و چک‌باکس بدون پاسخ کاربر', $resp->status() === 200 && count(json_decode($resp->body(), true)['data']['blocks'] ?? []) === 5);
+
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons/' . $lessonOne . '/exercises', [], ['exercises' => [['title' => 'تمرین آزمایشی', 'instructions' => 'یک اقدام کوچک بنویسید.', 'exercise_type' => 'reflection', 'status' => 'active', 'is_required' => true]]], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$lessonAdmin = json_decode($resp->body(), true)['data'] ?? [];
+$exerciseId = $lessonAdmin['exercises'][0]['id'] ?? '';
+check('ساخت تمرین از پنل مدیریت', $resp->status() === 200 && $exerciseId !== '');
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons/' . $lessonOne . '/checklists', [], ['checklists' => [['title' => 'چک‌لیست آزمایشی', 'is_required' => true, 'items' => [['label' => 'ثبت اطلاعات', 'required' => true], ['label' => 'مرور نتیجه', 'required' => false]]]]], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$lessonAdmin = json_decode($resp->body(), true)['data'] ?? [];
+$checklistItemId = $lessonAdmin['checklists'][0]['items'][0]['id'] ?? '';
+check('ساخت چک‌لیست و موارد ضروری از پنل', $resp->status() === 200 && $checklistItemId !== '');
+
+foreach ([$lessonOne, $lessonTwo] as $lessonId) {
+    $req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons/' . $lessonId . '/publish', [], [], [], $authHeaders);
+    $resp = (new HamrahMali\Core\Kernel())->handle($req);
+}
+$adminLesson = json_decode((new HamrahMali\Core\Kernel())->handle(new HamrahMali\Core\Request('GET', '/api/v1/admin/learning/lessons/' . $lessonOne, [], [], [], $authHeaders))->body(), true)['data'] ?? [];
+$stableBlockId = $adminLesson['blocks'][0]['id'] ?? '';
+$editedBlocks = array_map(static fn($block) => ['id' => $block['id'], 'block_type' => $block['block_type'], 'payload' => $block['payload']], $adminLesson['blocks'] ?? []);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons/' . $lessonOne . '/blocks', [], ['blocks' => $editedBlocks], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$adminLessonAfterEdit = json_decode($resp->body(), true)['data'] ?? [];
+check('شناسه بلوک با ویرایش محتوا پایدار می‌ماند', $resp->status() === 200 && ($adminLessonAfterEdit['blocks'][0]['id'] ?? '') === $stableBlockId && ($adminLessonAfterEdit['status'] ?? '') === 'draft');
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons/' . $lessonOne . '/publish', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('انتشار مجدد درس بدون ساخت تاریخچه نسخه', $resp->status() === 200 && (json_decode($resp->body(), true)['data']['status'] ?? '') === 'published');
+$req = new HamrahMali\Core\Request('GET', '/api/v1/admin/learning/lessons/' . $lessonOne . '/revisions', [], [], [], $authHeaders);
+$revisionRouteResp = (new HamrahMali\Core\Kernel())->handle($req);
+check('مسیر تاریخچه نسخه‌های درس حذف شده است', $revisionRouteResp->status() === 404);
+
+$req = new HamrahMali\Core\Request('GET', '/api/v1/learning/lessons/' . $lessonOne, [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$learnerLesson = json_decode($resp->body(), true)['data'] ?? [];
+check('تمرین و چک‌لیست در محتوای درس کاربر نمایش داده می‌شوند', $resp->status() === 200 && count($learnerLesson['exercises'] ?? []) === 1 && count($learnerLesson['checklists'] ?? []) === 1);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/learning/lessons/' . $lessonTwo, [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('درس دوم تا تکمیل درس اول قفل است', $resp->status() === 403);
+
+$req = new HamrahMali\Core\Request('POST', '/api/v1/learning/lessons/' . $lessonOne . '/progress', [], ['status' => 'completed'], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('تکمیل درس اول', $resp->status() === 200);
+
+$req = new HamrahMali\Core\Request('GET', '/api/v1/learning/lessons/' . $lessonTwo, [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('درس دوم تا اجرای ابزار ضروری همچنان قفل است', $resp->status() === 403);
+
+$pdo->prepare('INSERT INTO user_tool_runs (id,user_id,tool_id,input_data,result_data,status,started_at,completed_at,version) VALUES (?,?,?,?,?,?,?,?,1)')
+    ->execute([HamrahMali\Core\Uuid::v4(), $accountId, $toolId, '{}', '{}', 'completed', gmdate('c'), gmdate('c')]);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/learning/lessons/' . $lessonTwo, [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('با تکمیل ابزار عمومی، تا ثبت دارایی درس دوم قفل می‌ماند', $resp->status() === 403);
+$categoryId = HamrahMali\Core\Uuid::v4();
+$pdo->prepare('INSERT INTO asset_categories (id,code,name,default_liquidity_class,is_emergency_eligible,is_active,sort_order) VALUES (?,?,?,?,?,?,?)')
+    ->execute([$categoryId, 'test_asset_category', 'دارایی آزمایشی', 'medium', 0, 1, 999]);
+$pdo->prepare('INSERT INTO assets (id,user_id,asset_category_id,name,quantity,unit,current_unit_value,current_total_value,currency_code,liquidity_class,is_emergency_eligible,version,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    ->execute([HamrahMali\Core\Uuid::v4(), $accountId, $categoryId, 'دارایی تست', 1, 'item', 1000000, 1000000, 'IRR', 'medium', 0, 1, gmdate('c'), gmdate('c')]);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/learning/lessons/' . $lessonTwo, [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('پس از ثبت دارایی، تمرین و چک‌لیست ضروری همچنان شرط عبور هستند', $resp->status() === 403);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/learning/exercises/' . $exerciseId . '/submit', [], ['response' => ['text' => 'اقدام نمونه']], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('ثبت پاسخ تمرین ضروری', $resp->status() === 200);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/admin/learning/lessons/' . $lessonOne . '/submissions', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$submissions = json_decode($resp->body(), true)['data'] ?? [];
+check('مدیر می‌تواند پاسخ تمرین کاربر را مشاهده کند', $resp->status() === 200 && count($submissions) === 1);
+$submissionId = $submissions[0]['id'] ?? '';
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/exercise-submissions/' . $submissionId . '/review', [], ['result' => ['feedback' => 'پاسخ دریافت شد.']], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('مدیر می‌تواند پاسخ تمرین را بررسی و بازخورد ثبت کند', $resp->status() === 200 && (json_decode($resp->body(), true)['data']['status'] ?? '') === 'reviewed');
+$req = new HamrahMali\Core\Request('POST', '/api/v1/learning/checklist-items/' . $checklistItemId . '/toggle', [], ['completed' => true], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('تکمیل مورد ضروری چک‌لیست', $resp->status() === 200);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/learning/lessons/' . $lessonOne, [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$activityState = json_decode($resp->body(), true)['data'] ?? [];
+check('وضعیت ارسال تمرین، بازخورد مدیر و تکمیل چک‌لیست حفظ می‌شود', !empty($activityState['exercises'][0]['is_submitted']) && ($activityState['exercises'][0]['last_feedback'] ?? '') === 'پاسخ دریافت شد.' && !empty($activityState['checklists'][0]['items'][0]['is_completed']));
+$flowLookup = $pdo->prepare('SELECT id FROM monthly_cash_flows WHERE user_id=? AND deleted_at IS NULL LIMIT 1');
+$flowLookup->execute([$accountId]);
+$flowId = $flowLookup->fetchColumn();
+$pdo->prepare('UPDATE monthly_cash_flows SET deleted_at=? WHERE id=?')->execute([gmdate('c'), $flowId]);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/learning/lessons/' . $lessonTwo, [], [], [], $authHeaders);
+$deletedFlowResp = (new HamrahMali\Core\Kernel())->handle($req);
+check('جریان نقدی حذف‌شده شرط تکمیل ابزار را برآورده نمی‌کند', $deletedFlowResp->status() === 403);
+$pdo->prepare('UPDATE monthly_cash_flows SET deleted_at=NULL WHERE id=?')->execute([$flowId]);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/learning/lessons/' . $lessonTwo, [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('پس از تکمیل ابزارها، تمرین و چک‌لیست ضروری، درس دوم باز می‌شود', $resp->status() === 200);
+
+$req = new HamrahMali\Core\Request('POST', '/api/v1/learning/lessons/' . $lessonTwo . '/progress', [], ['status' => 'completed'], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('تکمیل درس دوم برای بازشدن درس بعدی', $resp->status() === 200);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/learning/lessons/' . $lessonTwo . '/progress', [], ['status' => 'in_progress'], [], $authHeaders);
+$regression = json_decode($resp = (new HamrahMali\Core\Kernel())->handle($req)->body(), true)['data'] ?? [];
+check('وضعیت تکمیل‌شده با درخواست کاربر به عقب برنمی‌گردد', ($regression['status'] ?? '') === 'completed');
+
+// آزمون ضروری بدون حدنصاب: ثبت پاسخ کافی است؛ پس از ویرایش فرم، پاسخ نسخه قبلی دیگر معتبر نیست.
+$unlockBody = [
+    'title' => 'آزمون عبور از درس',
+    'form_type' => 'quiz',
+    'questions' => [[
+        'question_type' => 'single_choice',
+        'prompt' => 'کدام گزینه درست است؟',
+        'is_required' => true,
+        'points' => 10,
+        'options' => [['label' => 'درست', 'is_correct' => true], ['label' => 'نادرست', 'is_correct' => false]],
+    ]],
+];
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/engagement/forms', [], $unlockBody, [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$unlockForm = json_decode($resp->body(), true)['data'] ?? [];
+$unlockFormId = $unlockForm['id'] ?? '';
+$unlockQuestionId = $unlockForm['questions'][0]['id'] ?? '';
+$unlockOptionId = $unlockForm['questions'][0]['options'][0]['id'] ?? '';
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/engagement/forms/' . $unlockFormId . '/publish', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons/' . $lessonTwo . '/engagements', [], ['forms' => [['form_id' => $unlockFormId, 'is_required' => true]]], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons/' . $lessonTwo . '/publish', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('اتصال آزمون بدون حدنصاب به شرط عبور درس', $resp->status() === 200);
+
+$futureRelease = gmdate('c', time() + 3600);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons', [], ['module_id' => $moduleId, 'title' => 'درس زمان‌بندی‌شده', 'status' => 'scheduled', 'sort_order' => 3, 'release_at' => $futureRelease], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$scheduledLesson = json_decode($resp->body(), true)['data'] ?? [];
+$scheduledLessonId = $scheduledLesson['id'] ?? '';
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons/' . $scheduledLessonId . '/publish', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$scheduledData = json_decode($resp->body(), true)['data'] ?? [];
+check('انتشار زمان‌بندی‌شده درس با وضعیت scheduled', $resp->status() === 200 && ($scheduledData['status'] ?? '') === 'scheduled');
+$req = new HamrahMali\Core\Request('GET', '/api/v1/learning/lessons/' . $scheduledLessonId, [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('درس زمان‌بندی‌شده پیش از موعد در دسترس نیست', $resp->status() === 403);
+$pdo->prepare('UPDATE lessons SET release_at=? WHERE id=?')->execute([gmdate('c', time() - 60), $scheduledLessonId]);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/learning/paths', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/learning/lessons/' . $scheduledLessonId, [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+check('درس پس از موعد منتشر می‌شود اما تا پاسخ آزمون ضروری قفل می‌ماند', $resp->status() === 403);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/engagement/forms/' . $unlockFormId . '/submissions', [], ['answers' => [['question_id' => $unlockQuestionId, 'option_ids' => [$unlockOptionId]]]], [], $authHeaders);
+$firstVersionSubmission = (new HamrahMali\Core\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/learning/lessons/' . $scheduledLessonId, [], [], [], $authHeaders);
+$afterFirstVersion = (new HamrahMali\Core\Kernel())->handle($req);
+check('ثبت آزمون بدون حدنصاب برای عبور کافی است', $firstVersionSubmission->status() === 200 && $afterFirstVersion->status() === 200);
+
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/engagement/forms', [], [
+    'id' => $unlockFormId,
+    'title' => 'آزمون عبور از درس · نسخه دوم',
+    'form_type' => 'quiz',
+    'questions' => [[
+        'question_type' => 'single_choice',
+        'prompt' => 'سؤال نسخه دوم چیست؟',
+        'is_required' => true,
+        'points' => 10,
+        'options' => [['label' => 'گزینه الف', 'is_correct' => true], ['label' => 'گزینه ب', 'is_correct' => false]],
+    ]],
+], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$unlockV2 = json_decode($resp->body(), true)['data'] ?? [];
+$unlockQuestionV2 = $unlockV2['questions'][0]['id'] ?? '';
+$unlockOptionV2 = $unlockV2['questions'][0]['options'][0]['id'] ?? '';
+$req = new HamrahMali\Core\Request('POST', '/api/v1/admin/engagement/forms/' . $unlockFormId . '/publish', [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/learning/lessons/' . $scheduledLessonId, [], [], [], $authHeaders);
+$oldVersionAccess = (new HamrahMali\Core\Kernel())->handle($req);
+check('پاسخ نسخه قدیمی آزمون برای نسخه جدید کافی نیست', $oldVersionAccess->status() === 403);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/engagement/forms/' . $unlockFormId . '/submissions', [], ['answers' => [['question_id' => $unlockQuestionV2, 'option_ids' => [$unlockOptionV2]]]], [], $authHeaders);
+$secondVersionSubmission = (new HamrahMali\Core\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/learning/lessons/' . $scheduledLessonId, [], [], [], $authHeaders);
+$afterSecondVersion = (new HamrahMali\Core\Kernel())->handle($req);
+check('پاسخ نسخه جاری آزمون شرط عبور را تکمیل می‌کند', $secondVersionSubmission->status() === 200 && $afterSecondVersion->status() === 200);
+
+$req = new HamrahMali\Core\Request('GET', '/api/v1/learning/lessons/' . $lessonOne, [], [], [], $authHeaders);
+$resp = (new HamrahMali\Core\Kernel())->handle($req);
+$lessonContent = json_decode($resp->body(), true)['data']['content_blocks'] ?? [];
+$videoBlock = array_values(array_filter($lessonContent, static fn($block) => ($block['block_type'] ?? '') === 'video'))[0] ?? [];
+$toolBlock = array_values(array_filter($lessonContent, static fn($block) => ($block['block_type'] ?? '') === 'tool'))[0] ?? [];
+check('API درس، URL امن رسانه خارجی را resolve می‌کند', $resp->status() === 200 && ($videoBlock['asset']['url'] ?? '') === 'https://cdn.example.com/lesson-intro.mp4');
+check('بلوک ابزار، مشخصات ابزار متصل را برای رابط کاربر برمی‌گرداند', ($toolBlock['tool']['slug'] ?? '') === 'test-tool-run');
+$localBlock = array_values(array_filter($lessonContent, static fn($block) => ($block['block_type'] ?? '') === 'file'))[0] ?? [];
+$localUrl = (string)($localBlock['asset']['url'] ?? '');
+$localPath = parse_url($localUrl, PHP_URL_PATH);
+$localQuery = [];
+parse_str((string)parse_url($localUrl, PHP_URL_QUERY), $localQuery);
+$mediaReq = new HamrahMali\Core\Request('GET', (string)$localPath, ['token' => $localQuery['token'] ?? ''], [], [], ['range' => 'bytes=2-5']);
+$mediaResp = (new HamrahMali\Core\Kernel())->handle($mediaReq);
+check('رسانه محلی با URL امضاشده و درخواست Range ارائه می‌شود', $mediaResp->status() === 206 && $mediaResp->body() === '2345' && ($mediaResp->headers()['Content-Range'] ?? '') === 'bytes 2-5/10');
+$badMediaReq = new HamrahMali\Core\Request('GET', (string)$localPath, ['token' => 'invalid'], [], [], []);
+$badMediaResp = (new HamrahMali\Core\Kernel())->handle($badMediaReq);
+check('رسانه محلی بدون امضای معتبر قابل دریافت نیست', $badMediaResp->status() === 404);
+$foreignMediaUrl = HamrahMali\Modules\Learning\MediaService::signedUrl($lockedAssetId, $foreignUserId);
+$foreignMediaQuery = [];
+parse_str((string)parse_url($foreignMediaUrl, PHP_URL_QUERY), $foreignMediaQuery);
+$crossUserMediaReq = new HamrahMali\Core\Request('GET', (string)parse_url($foreignMediaUrl, PHP_URL_PATH), ['token' => $foreignMediaQuery['token'] ?? ''], [], [], []);
+$crossUserMediaResp = (new HamrahMali\Core\Kernel())->handle($crossUserMediaReq);
+check('URL رسانه درس قفل‌شده برای کاربری که پیش‌نیاز را ندارد رد می‌شود', $crossUserMediaResp->status() === 404);
+$nativeMediaReq = new HamrahMali\Core\Request('GET', (string)$localPath, ['token' => $localQuery['token'] ?? ''], [], [], ['range' => 'bytes=0-1']);
+$nativeMediaResp = (new HamrahMali\Core\Kernel())->handle($nativeMediaReq);
+check('پخش‌کننده native مرورگر با URL امضاشده بدون هدر Authorization کار می‌کند', $nativeMediaResp->status() === 206 && $nativeMediaResp->body() === '01');
+@unlink($mediaDir . '/learning-test.bin');
+@unlink($mediaDir . '/learning-test-locked.bin');
+
+
+
+// اعلان سفارشی باید عنوان و متن واقعی کمپین را ذخیره کند.
+$notice = HamrahMali\Modules\Notifications\NotificationService::notifyInApp($accountId, 'custom', ['title' => 'عنوان اعلان تست', 'body' => 'متن اعلان تست']);
+check('اعلان سفارشی با عنوان و متن صحیح ثبت می‌شود', ($notice['title'] ?? '') === 'عنوان اعلان تست' && ($notice['body'] ?? '') === 'متن اعلان تست');
+
 
 // مدیر محدود نباید بتواند نقشی با مجوزهای فراتر از اختیارات خود اعطا کند.
 $elevatedRoleId = HamrahMali\Core\Uuid::v4();

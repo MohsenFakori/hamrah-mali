@@ -9,6 +9,11 @@ import './app/pages.js'
 import './app/pages_finance.js'
 import './app/pages_misc.js'
 import './app/pages_admin.js'
+import './app/pages_learning.js'
+import './app/pages_admin_learning.js'
+import './app/pages_admin_engagement.js'
+import './app/pages_pledge.js'
+import './app/pages_tools.js'
 
 async function boot() {
   try {

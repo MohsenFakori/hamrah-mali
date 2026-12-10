@@ -41,6 +41,7 @@ final class AuthContext
             'device_id' => $row['device_id'],
         ];
         self::$userPermissions = RbacService::permissionsForUser($row['id']);
+
         return self::$currentUser;
     }
 

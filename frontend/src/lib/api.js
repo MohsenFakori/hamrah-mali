@@ -7,7 +7,9 @@ export function getToken() { return authToken }
 export function clearToken() { authToken = null }
 
 async function request(method, path, body, opts = {}) {
-  const headers = { 'Content-Type': 'application/json' }
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
+  const headers = {}
+  if (!isFormData) headers['Content-Type'] = 'application/json'
   if (authToken) headers['Authorization'] = 'Bearer ' + authToken
   if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey
   let res
@@ -15,7 +17,7 @@ async function request(method, path, body, opts = {}) {
     res = await fetch(BASE + path, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined,
     })
   } catch (e) {
     // آفلاین — برای sync engine
@@ -57,4 +59,5 @@ export const api = {
   put: (p, b, o) => request('PUT', p, b, o),
   patch: (p, b, o) => request('PATCH', p, b, o),
   delete: (p) => request('DELETE', p),
+  upload: (p, formData) => request('POST', p, formData),
 }

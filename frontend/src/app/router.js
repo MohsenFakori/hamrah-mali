@@ -1,11 +1,18 @@
 // app/router.js — مسیریابی hash ساده + route guard (PRD فاز ۳)
+import { api } from '../lib/api.js'
+
 const routes = []
 let notFound = null
 let currentCleanup = null
 
 export function route(pattern, handler, opts = {}) {
   const normalizedPattern = pattern.replace(/^#/, '').replace(/\/$/, '') || '/'
-  routes.push({ pattern: normalizedPattern, handler, auth: opts.auth !== false })
+  const definition = { pattern: normalizedPattern, handler, auth: opts.auth !== false };
+  if (opts.replace) {
+    const existing = routes.findIndex((item) => item.pattern === normalizedPattern)
+    if (existing >= 0) { routes[existing] = definition; return }
+  }
+  routes.push(definition)
 }
 
 export function setNotFound(fn) { notFound = fn }
@@ -34,6 +41,7 @@ function match(pattern, path) {
 export async function render() {
   const path = (location.hash || '#/').replace(/^#/, '') || '/'
   document.body.classList.toggle('auth-mode', path.startsWith('/auth'))
+
   if (currentCleanup) { try { currentCleanup() } catch { /* noop */ } currentCleanup = null }
   for (const r of routes) {
     const params = match(r.pattern, path)

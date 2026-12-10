@@ -67,44 +67,125 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(39, 132, 245
 .pyramid-frame::before { content: ''; position: absolute; inset: 8px; z-index: -1; border: 1px solid rgba(255,255,255,.035); border-radius: 12px; pointer-events: none; }
 
 /* حالت auth: ناوبری پنهان، صفحه وسط‌چین */
-body.auth-mode nav[aria-label="ناوبری اصلی"], body.auth-mode header { display: none !important; }
+body.auth-mode nav[aria-label="ناوبری اصلی"],
+body.auth-mode header,
+body.auth-mode #app aside,
+body.auth-mode #app nav { display: none !important; }
+body.auth-mode #app > div > div { grid-template-columns: minmax(0, 1fr) !important; }
 body.auth-mode main#page { min-height: 80vh; display: flex; align-items: center; }
 
 
-/* پوسته روشن مستقل پنل مدیریت */
+/* پوسته روشن مدیریت — نگاشت یکپارچه رنگ‌ها و حفظ کنتراست کنترل‌ها */
 body.admin-mode {
-  color: #1e293b;
-  background: #f8fafc;
+  --admin-bg: #f8fafc;
+  --admin-surface: #ffffff;
+  --admin-surface-soft: #f1f5f9;
+  --admin-border: #e2e8f0;
+  --admin-text: #0f172a;
+  --admin-muted: #475569;
+  color: var(--admin-text);
+  background: var(--admin-bg);
 }
-body.admin-mode .glass {
-  color: #1e293b;
-  background: rgba(255,255,255,.96);
-  border-color: #e2e8f0;
+body.admin-mode .admin-shell { color: var(--admin-text); background: var(--admin-bg); }
+body.admin-mode .admin-shell .glass {
+  color: var(--admin-text);
+  background: var(--admin-surface);
+  border-color: var(--admin-border);
   box-shadow: 0 1px 3px rgba(15,23,42,.05);
   backdrop-filter: blur(12px);
 }
-body.admin-mode .glass-lite {
+body.admin-mode .admin-shell .glass-lite {
   color: #334155;
-  background: #f8fafc;
-  border-color: #e2e8f0;
+  background: var(--admin-surface-soft);
+  border-color: var(--admin-border);
 }
-body.admin-mode .text-muted { color: #64748b !important; }
-body.admin-mode .text-subtle { color: #94a3b8 !important; }
-body.admin-mode .text-white { color: #1e293b !important; }
-body.admin-mode .tab-active {
+body.admin-mode .admin-shell .bg-panel,
+body.admin-mode .admin-shell .bg-card,
+body.admin-mode .admin-shell .bg-elevated { background-color: var(--admin-surface) !important; }
+body.admin-mode .admin-shell [class*="bg-white/"] { background-color: var(--admin-surface-soft) !important; }
+body.admin-mode .admin-shell .border-line { border-color: var(--admin-border) !important; }
+body.admin-mode .admin-shell .text-muted { color: var(--admin-muted) !important; }
+body.admin-mode .admin-shell .text-subtle { color: #64748b !important; }
+/* متن سفید فقط برای محتوای معمولی به رنگ متن تیره تبدیل شود؛ روی دکمه/لینک رنگ سفید حفظ می‌شود. */
+body.admin-mode .admin-shell .text-white:not(button):not(a) { color: var(--admin-text) !important; }
+body.admin-mode .admin-shell button.text-slate-100 { color: #334155 !important; }
+body.admin-mode .admin-shell .text-brand { color: #1d4ed8 !important; }
+body.admin-mode .admin-shell .text-success { color: #047857 !important; }
+body.admin-mode .admin-shell .text-warning { color: #92400e !important; }
+body.admin-mode .admin-shell .text-danger { color: #b91c1c !important; }
+body.admin-mode .admin-shell .text-violet { color: #6d28d9 !important; }
+body.admin-mode .admin-shell .text-cta { color: #b45309 !important; }
+body.admin-mode .admin-shell .text-cyan { color: #0e7490 !important; }
+body.admin-mode .admin-shell .tab-active {
   color: #1d4ed8;
   background: #eff6ff;
   border-color: #bfdbfe;
 }
-body.admin-mode input,
-body.admin-mode select,
-body.admin-mode textarea { color-scheme: light; color: #0f172a; }
-body.admin-mode input:focus,
-body.admin-mode select:focus,
-body.admin-mode textarea:focus { outline-color: rgba(37,99,235,.25); border-color: #2563eb !important; }
+body.admin-mode .admin-shell input,
+body.admin-mode .admin-shell select,
+body.admin-mode .admin-shell textarea { color-scheme: light; color: #0f172a; }
+body.admin-mode .admin-shell input::placeholder,
+body.admin-mode .admin-shell textarea::placeholder { color: #64748b; opacity: 1; }
+body.admin-mode .admin-shell input:focus,
+body.admin-mode .admin-shell select:focus,
+body.admin-mode .admin-shell textarea:focus { outline-color: rgba(37,99,235,.25); border-color: #2563eb !important; }
 body.admin-mode .admin-shell main#page { min-height: 65vh; }
+body.admin-mode .admin-shell button:focus-visible,
+body.admin-mode .admin-shell a:focus-visible,
+body.admin-mode .admin-shell input:focus-visible,
+body.admin-mode .admin-shell select:focus-visible,
+body.admin-mode .admin-shell textarea:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
 
 
 /* SVG هرم رشد مالی */
 .financial-pyramid { display: block; width: 100%; height: auto; min-height: 260px; overflow: visible; }
 .financial-pyramid .pyramid-layer { vector-effect: non-scaling-stroke; }
+
+
+/* پنجره‌های مودال خارج از admin-shell به body متصل می‌شوند؛ تم روشن را صریحاً اعمال می‌کنیم. */
+body.admin-mode [role="dialog"] {
+  color: #0f172a;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, .18);
+}
+body.admin-mode [role="dialog"] .glass-lite {
+  color: #334155;
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+}
+body.admin-mode [role="dialog"] .text-muted,
+body.admin-mode [role="dialog"] .text-subtle { color: #475569 !important; }
+body.admin-mode [role="dialog"] [class*="text-slate-400"],
+body.admin-mode [role="dialog"] [class*="text-slate-500"] { color: #475569 !important; }
+body.admin-mode [role="dialog"] [class*="text-slate-600"] { color: #334155 !important; }
+body.admin-mode [role="dialog"] [class*="text-slate-700"],
+body.admin-mode [role="dialog"] [class*="text-slate-800"],
+body.admin-mode [role="dialog"] [class*="text-slate-900"] { color: #0f172a !important; }
+body.admin-mode [role="dialog"] input,
+body.admin-mode [role="dialog"] select,
+body.admin-mode [role="dialog"] textarea {
+  color-scheme: light;
+  color: #0f172a !important;
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+body.admin-mode [role="dialog"] input::placeholder,
+body.admin-mode [role="dialog"] textarea::placeholder { color: #64748b !important; opacity: 1; }
+body.admin-mode [role="dialog"] select option { color: #0f172a; background: #ffffff; }
+body.admin-mode [role="dialog"] button:not(.gradient-brand):not(.gradient-cta) {
+  color: #334155;
+}
+body.admin-mode [role="dialog"] button.bg-red-600 { color: #ffffff !important; }
+body.admin-mode [role="dialog"] button.gradient-brand { color: #ffffff !important; }
+body.admin-mode [role="dialog"] button.gradient-cta { color: #172033 !important; }
+body.admin-mode [role="dialog"] button:focus-visible,
+body.admin-mode [role="dialog"] input:focus-visible,
+body.admin-mode [role="dialog"] select:focus-visible,
+body.admin-mode [role="dialog"] textarea:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}

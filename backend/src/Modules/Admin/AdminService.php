@@ -11,6 +11,7 @@ use HamrahMali\Core\Request;
 use HamrahMali\Core\Response;
 use HamrahMali\Core\Uuid;
 use HamrahMali\Modules\Identity\Audit;
+use HamrahMali\Modules\Notifications\NotificationCampaignService;
 
 /**
  * AdminService — فاز ۱۴: مدیریت کاربران/نقش‌ها/پلن/محتوا/قواعد هرم/نرخ ارز/گزارش/audit
@@ -19,6 +20,13 @@ use HamrahMali\Modules\Identity\Audit;
 final class AdminService
 {
     // ————— داشبورد —————
+    private static function now(): string
+    {
+        return Database::pdo()->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql'
+            ? gmdate('Y-m-d H:i:s')
+            : gmdate('c');
+    }
+
     public static function dashboard(): array
     {
         $pdo = Database::pdo();
@@ -62,7 +70,7 @@ final class AdminService
         }
         $pdo = Database::pdo();
         $before = self::userBrief($userId);
-        $pdo->prepare('UPDATE users SET status=?, updated_at=? WHERE id=?')->execute([$status, gmdate('c'), $userId]);
+        $pdo->prepare('UPDATE users SET status=?, updated_at=? WHERE id=?')->execute([$status, self::now(), $userId]);
         Audit::log($adminId, 'admin.user_status_changed', 'user', $userId, ['status' => $before['status'] ?? null], ['status' => $status]);
     }
 
@@ -71,6 +79,43 @@ final class AdminService
         $st = Database::pdo()->prepare('SELECT id, status FROM users WHERE id=?');
         $st->execute([$userId]);
         return $st->fetch() ?: [];
+    }
+
+    // ————— کتابخانه ابزارها —————
+    public static function listTools(): array
+    {
+        return Database::pdo()->query('SELECT id,name,slug,description,education_url,tool_type,status,version,created_at,updated_at FROM tools ORDER BY name')->fetchAll();
+    }
+
+    public static function saveTool(array $input, string $adminId): array
+    {
+        $id = (string)($input['id'] ?? Uuid::v4());
+        $name = trim((string)($input['name'] ?? ''));
+        $slug = strtolower(trim((string)($input['slug'] ?? '')));
+        $description = trim((string)($input['description'] ?? ''));
+        $educationUrl = trim((string)($input['education_url'] ?? ''));
+        if ($educationUrl !== '' && (!filter_var($educationUrl, FILTER_VALIDATE_URL) || !in_array(strtolower((string)parse_url($educationUrl, PHP_URL_SCHEME)), ['http', 'https'], true))) throw HttpException::unprocessable('لینک آموزش باید یک نشانی معتبر HTTP یا HTTPS باشد.');
+        $type = strtolower(trim((string)($input['tool_type'] ?? 'calculator')));
+        $status = (string)($input['status'] ?? 'active');
+        if ($name === '' || mb_strlen($name) > 160) throw HttpException::unprocessable('نام ابزار الزامی و حداکثر ۱۶۰ نویسه است.');
+        if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) || strlen($slug) > 191) throw HttpException::unprocessable('شناسه ابزار باید به‌صورت انگلیسی و با خط تیره باشد.');
+        if (!preg_match('/^[a-z][a-z0-9_-]{1,23}$/', $type)) throw HttpException::unprocessable('نوع ابزار معتبر نیست.');
+        if (!in_array($status, ['active', 'inactive', 'archived'], true)) throw HttpException::unprocessable('وضعیت ابزار معتبر نیست.');
+        if (mb_strlen($description) > 3000) throw HttpException::unprocessable('توضیحات ابزار بیش از حد طولانی است.');
+        $pdo = Database::pdo();
+        $check = $pdo->prepare('SELECT id FROM tools WHERE id=?');
+        $check->execute([$id]);
+        if ($check->fetch()) {
+            $pdo->prepare('UPDATE tools SET name=?,slug=?,description=?,education_url=?,tool_type=?,status=?,version=version+1,updated_at=? WHERE id=?')
+                ->execute([$name, $slug, $description ?: null, $educationUrl ?: null, $type, $status, self::now(), $id]);
+        } else {
+            $pdo->prepare('INSERT INTO tools (id,name,slug,description,education_url,tool_type,status,version,created_at,updated_at) VALUES (?,?,?,?,?,?,?,1,?,?)')
+                ->execute([$id, $name, $slug, $description ?: null, $educationUrl ?: null, $type, $status, self::now(), self::now()]);
+        }
+        Audit::log($adminId, 'admin.tool_saved', 'tool', $id, null, ['slug' => $slug, 'status' => $status]);
+        $st = $pdo->prepare('SELECT id,name,slug,description,education_url,tool_type,status,version,created_at,updated_at FROM tools WHERE id=?');
+        $st->execute([$id]);
+        return $st->fetch();
     }
 
     // ————— پلن‌ها —————
@@ -94,10 +139,10 @@ final class AdminService
         $st->execute([$id]);
         if ($st->fetch()) {
             $pdo->prepare('UPDATE plans SET code=?, name=?, description=?, is_active=?, sort_order=?, billing_period=?, price=?, updated_at=? WHERE id=?')
-                ->execute([$input['code'], $input['name'], $input['description'] ?? null, (int)($input['is_active'] ?? 1), (int)($input['sort_order'] ?? 0), $input['billing_period'] ?? null, isset($input['price']) ? (int)$input['price'] : null, gmdate('c'), $id]);
+                ->execute([$input['code'], $input['name'], $input['description'] ?? null, (int)($input['is_active'] ?? 1), (int)($input['sort_order'] ?? 0), $input['billing_period'] ?? null, isset($input['price']) ? (int)$input['price'] : null, self::now(), $id]);
         } else {
             $pdo->prepare('INSERT INTO plans (id, code, name, description, is_active, sort_order, billing_period, price, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
-                ->execute([$id, $input['code'], $input['name'], $input['description'] ?? null, (int)($input['is_active'] ?? 1), (int)($input['sort_order'] ?? 0), $input['billing_period'] ?? null, isset($input['price']) ? (int)$input['price'] : null, gmdate('c'), gmdate('c')]);
+                ->execute([$id, $input['code'], $input['name'], $input['description'] ?? null, (int)($input['is_active'] ?? 1), (int)($input['sort_order'] ?? 0), $input['billing_period'] ?? null, isset($input['price']) ? (int)$input['price'] : null, self::now(), self::now()]);
         }
         Audit::log(AuthContext::userId(), 'admin.plan_upserted', 'plan', $id);
         $st = $pdo->prepare('SELECT * FROM plans WHERE id=?');
@@ -112,10 +157,10 @@ final class AdminService
         $st->execute([$planId, $featureKey]);
         if ($st->fetch()) {
             $pdo->prepare('UPDATE plan_entitlements SET access_mode=?, limit_value=?, updated_at=? WHERE plan_id=? AND feature_key=?')
-                ->execute([$mode, $limit, gmdate('c'), $planId, $featureKey]);
+                ->execute([$mode, $limit, self::now(), $planId, $featureKey]);
         } else {
             $pdo->prepare('INSERT INTO plan_entitlements (id, plan_id, feature_key, limit_value, access_mode, created_at, updated_at) VALUES (?,?,?,?,?,?,?)')
-                ->execute([Uuid::v4(), $planId, $featureKey, $limit, $mode, gmdate('c'), gmdate('c')]);
+                ->execute([Uuid::v4(), $planId, $featureKey, $limit, $mode, self::now(), self::now()]);
         }
         Audit::log(AuthContext::userId(), 'admin.entitlement_changed', 'plan', $planId, null, ['feature_key' => $featureKey, 'mode' => $mode, 'limit' => $limit]);
     }
@@ -142,13 +187,13 @@ final class AdminService
         $existing = $st->fetch();
         $status = $input['status'] ?? 'draft';
         $publishedAt = $existing ? $existing['published_at'] : null;
-        if ($status === 'published' && $publishedAt === null) $publishedAt = gmdate('c');
+        if ($status === 'published' && $publishedAt === null) $publishedAt = self::now();
         if ($existing) {
             $pdo->prepare('UPDATE content_items SET content_type=?, title=?, slug=?, summary=?, body=?, status=?, published_at=?, version=version+1, updated_at=? WHERE id=?')
-                ->execute([$input['content_type'] ?? $existing['content_type'], $input['title'] ?? $existing['title'], $input['slug'] ?? $existing['slug'], $input['summary'] ?? $existing['summary'], $input['body'] ?? $existing['body'], $status, $publishedAt, gmdate('c'), $id]);
+                ->execute([$input['content_type'] ?? $existing['content_type'], $input['title'] ?? $existing['title'], $input['slug'] ?? $existing['slug'], $input['summary'] ?? $existing['summary'], $input['body'] ?? $existing['body'], $status, $publishedAt, self::now(), $id]);
         } else {
             $pdo->prepare('INSERT INTO content_items (id, content_type, title, slug, summary, body, status, published_at, version, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,1,?,?,?)')
-                ->execute([$id, $input['content_type'] ?? 'article', $input['title'], $input['slug'], $input['summary'] ?? null, $input['body'] ?? null, $status, $publishedAt, AuthContext::userId(), gmdate('c'), gmdate('c')]);
+                ->execute([$id, $input['content_type'] ?? 'article', $input['title'], $input['slug'], $input['summary'] ?? null, $input['body'] ?? null, $status, $publishedAt, AuthContext::userId(), self::now(), self::now()]);
         }
         Audit::log(AuthContext::userId(), 'admin.content_upserted', 'content_item', $id, null, ['title' => $input['title'] ?? null, 'status' => $status]);
         // index جست‌وجو بازسازی (فاز ۱۶)
@@ -186,7 +231,7 @@ final class AdminService
             $maxV = (int)$pdo->query('SELECT COALESCE(MAX(version),0) v FROM pyramid_rule_sets')->fetch()['v'];
             $id = Uuid::v4();
             $pdo->prepare('INSERT INTO pyramid_rule_sets (id, name, version, status, effective_from, created_by, created_at) VALUES (?,?,?,?,?,?,?)')
-                ->execute([$id, $name, $maxV + 1, 'draft', null, AuthContext::userId(), gmdate('c')]);
+                ->execute([$id, $name, $maxV + 1, 'draft', null, AuthContext::userId(), self::now()]);
             $levels = $pdo->query('SELECT id, level_order FROM pyramid_levels')->fetchAll();
             $levelIdsByOrder = [];
             foreach ($levels as $l) $levelIdsByOrder[(int)$l['level_order']] = $l['id'];
@@ -197,7 +242,7 @@ final class AdminService
                     ->execute([
                         Uuid::v4(), $id, $levelIdsByOrder[$order], "level_{$order}_v" . ($maxV + 1),
                         json_encode(json_decode($rule['expression'], true), JSON_UNESCAPED_UNICODE),
-                        $rule['required_duration_days'] ?? null, $rule['explanation_template'] ?? null, gmdate('c'),
+                        $rule['required_duration_days'] ?? null, $rule['explanation_template'] ?? null, self::now(),
                     ]);
             }
             Audit::log(AuthContext::userId(), 'admin.ruleset_created', 'pyramid_rule_set', $id);
@@ -213,7 +258,7 @@ final class AdminService
         $st->execute([$ruleSetId]);
         $rs = $st->fetch();
         if (!$rs) throw HttpException::notFound('نسخه قواعد یافت نشد.');
-        $now = gmdate('c');
+        $now = self::now();
         $pdo->prepare("UPDATE pyramid_rule_sets SET status='archived', effective_to=? WHERE status='active'")->execute([$now]);
         $pdo->prepare("UPDATE pyramid_rule_sets SET status='active', effective_from=?, effective_to=NULL WHERE id=?")->execute([$now, $ruleSetId]);
         Audit::log(AuthContext::userId(), 'admin.ruleset_activated', 'pyramid_rule_set', $ruleSetId);
@@ -226,7 +271,7 @@ final class AdminService
         $pdo = Database::pdo();
         $id = Uuid::v4();
         $pdo->prepare('INSERT INTO exchange_rates (id, base_currency, quote_currency, rate, effective_at, source_type, entered_by, created_at) VALUES (?,?,?,?,?,?,?,?)')
-            ->execute([$id, $base, 'IRR', $rate, gmdate('c'), 'manual', AuthContext::userId(), gmdate('c')]);
+            ->execute([$id, $base, 'IRR', $rate, self::now(), 'manual', AuthContext::userId(), self::now()]);
         Audit::log(AuthContext::userId(), 'admin.exchange_rate_set', 'exchange_rate', $id, null, ['base' => $base, 'rate' => $rate]);
         $st = $pdo->prepare('SELECT * FROM exchange_rates WHERE id=?');
         $st->execute([$id]);
@@ -236,23 +281,15 @@ final class AdminService
     // ————— اعلان هدفمند —————
     public static function broadcastNotification(array $input): array
     {
-        $pdo = Database::pdo();
-        $target = $input['target'] ?? 'all';
-        $params = [];
-        $sql = 'SELECT id FROM users WHERE deleted_at IS NULL';
-        if ($target === 'inactive_30d') {
-            $sql .= ' AND (last_login_at IS NULL OR last_login_at < ?)';
-            $params[] = gmdate('c', time() - 30 * 86400);
-        }
-        $st = $pdo->prepare($sql);
-        $st->execute($params);
-        $sent = 0;
-        foreach ($st->fetchAll() as $u) {
-            \HamrahMali\Modules\Notifications\NotificationService::notifyInApp($u['id'], 'custom', ['title' => $input['title'] ?? '', 'body' => $input['body'] ?? '']);
-            $sent++;
-        }
-        Audit::log(AuthContext::userId(), 'admin.notification_broadcast', null, null, null, ['target' => $target, 'count' => $sent]);
-        return ['sent' => $sent];
+        $actorId = AuthContext::userId();
+        $result = NotificationCampaignService::broadcast($input, $actorId);
+        Audit::log($actorId, 'admin.notification_broadcast', 'notification_campaign', $result['campaign_id'], null, [
+            'targeted' => $result['targeted'],
+            'sent' => $result['sent'],
+            'failed' => $result['failed'],
+            'engagement_form_id' => $result['engagement_form_id'],
+        ]);
+        return $result;
     }
 
     // ————— پشتیبانی و بازخورد —————
@@ -272,7 +309,7 @@ final class AdminService
     {
         $pdo = Database::pdo();
         $pdo->prepare('UPDATE support_requests SET status=?, resolved_at=?, updated_at=? WHERE id=?')
-            ->execute(['resolved', gmdate('c'), gmdate('c'), $id]);
+            ->execute(['resolved', self::now(), self::now(), $id]);
         Audit::log(AuthContext::userId(), 'admin.support_resolved', 'support_request', $id);
     }
 
@@ -301,10 +338,10 @@ final class AdminService
         $st->execute([$key]);
         if ($st->fetch()) {
             $pdo->prepare('UPDATE feature_flags SET is_enabled=?, description=COALESCE(?, description), updated_by=?, updated_at=? WHERE "key"=?')
-                ->execute([(int)$enabled, $description, AuthContext::userId(), gmdate('c'), $key]);
+                ->execute([(int)$enabled, $description, AuthContext::userId(), self::now(), $key]);
         } else {
             $pdo->prepare('INSERT INTO feature_flags (id, "key", description, is_enabled, updated_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?)')
-                ->execute([Uuid::v4(), $key, $description, (int)$enabled, AuthContext::userId(), gmdate('c'), gmdate('c')]);
+                ->execute([Uuid::v4(), $key, $description, (int)$enabled, AuthContext::userId(), self::now(), self::now()]);
         }
         Audit::log(AuthContext::userId(), 'admin.flag_changed', 'feature_flag', $key, null, ['enabled' => $enabled]);
         $st = $pdo->prepare('SELECT * FROM feature_flags WHERE "key"=?');
