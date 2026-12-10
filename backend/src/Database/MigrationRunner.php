@@ -8,6 +8,7 @@ use PDO;
 use HamrahMali\Database\Migrations\LearningPlatformV1;
 use HamrahMali\Database\Migrations\LearningPlatformV2;
 use HamrahMali\Database\Migrations\LearningPlatformV3;
+use HamrahMali\Database\Migrations\FinancialPledgeV4;
 
 /**
  * مهاجر افزایشی و نسخه‌بندی‌شده.
@@ -33,6 +34,9 @@ final class MigrationRunner
             },
             '20261210_learning_platform_v3' => static function () use ($pdo, $driver): void {
                 LearningPlatformV3::up($pdo, $driver);
+            },
+            '20261210_financial_pledge_v4' => static function () use ($pdo, $driver): void {
+                FinancialPledgeV4::up($pdo, $driver);
             },
         ];
 
