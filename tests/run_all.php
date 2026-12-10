@@ -430,7 +430,7 @@ $adminLessonAfterEdit = json_decode($resp->body(), true)['data'] ?? [];
 check('شناسه بلوک با ویرایش محتوا پایدار می‌ماند', $resp->status() === 200 && ($adminLessonAfterEdit['blocks'][0]['id'] ?? '') === $stableBlockId && ($adminLessonAfterEdit['status'] ?? '') === 'draft');
 $req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons/' . $lessonOne . '/publish', [], [], [], $authHeaders);
 $resp = (new HamrahMali\Core\Kernel())->handle($req);
-check('انتشار مجدد نسخه جدید درس', $resp->status() === 200 && (int)(json_decode($resp->body(), true)['data']['version'] ?? 0) >= 3);
+check('انتشار مجدد درس بدون ساخت تاریخچه نسخه', $resp->status() === 200 && (json_decode($resp->body(), true)['data']['status'] ?? '') === 'published');
 $req = new HamrahMali\Core\Request('GET', '/api/v1/admin/learning/lessons/' . $lessonOne . '/revisions', [], [], [], $authHeaders);
 $revisionRouteResp = (new HamrahMali\Core\Kernel())->handle($req);
 check('مسیر تاریخچه نسخه‌های درس حذف شده است', $revisionRouteResp->status() === 404);
