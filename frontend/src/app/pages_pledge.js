@@ -5,7 +5,7 @@ import { api } from '../lib/api.js'
 import { card, button, alertBox } from '../components/ui.js'
 
 route('#/pledge', async () => {
-  const root = document.getElementById('app')
+  const root = document.getElementById('page')
   if (!localStorage.getItem('hm_token')) {
     navigate('#/auth/login')
     return
