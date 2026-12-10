@@ -12,6 +12,7 @@ import './app/pages_admin.js'
 import './app/pages_learning.js'
 import './app/pages_admin_learning.js'
 import './app/pages_admin_engagement.js'
+import './app/pages_pledge.js'
 
 async function boot() {
   try {
