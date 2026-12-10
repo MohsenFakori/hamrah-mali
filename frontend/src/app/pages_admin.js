@@ -166,6 +166,7 @@ route('#/admin/tools', async () => {
     const name = input({ placeholder: 'نام ابزار' })
     const slug = input({ placeholder: 'شناسه انگلیسی، مانند asset-register' })
     const description = h('textarea', { class: 'mt-2 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-800', rows: '3', placeholder: 'توضیح کوتاه ابزار' })
+    const educationUrl = input({ placeholder: 'https://… لینک جلسه یا محتوای آموزشی' })
     const type = select({}, [
       { value: 'calculator', label: 'محاسبه‌گر' },
       { value: 'form', label: 'فرم / ثبت اطلاعات' },
@@ -197,6 +198,7 @@ route('#/admin/tools', async () => {
             name.value = tool.name || ''
             slug.value = tool.slug || ''
             description.value = tool.description || ''
+            educationUrl.value = tool.education_url || ''
             type.value = tool.tool_type || 'calculator'
             status.value = tool.status || 'active'
             saveLabel.textContent = 'ذخیره تغییرات'
@@ -210,6 +212,7 @@ route('#/admin/tools', async () => {
       name.value = ''
       slug.value = ''
       description.value = ''
+      educationUrl.value = ''
       type.value = 'calculator'
       status.value = 'active'
       saveLabel.textContent = 'ثبت ابزار'
@@ -221,11 +224,13 @@ route('#/admin/tools', async () => {
         field('نام ابزار', name),
         field('شناسه انگلیسی', slug),
         field('توضیحات', description),
+        field('لینک آموزش مرتبط (اختیاری)', educationUrl),
+        h('p', { class: 'text-[11px] leading-5 text-slate-500' }, 'اگر لینک جلسه یا محتوای آموزشی را وارد کنید، در فهرست ابزارهای کاربر نمایش داده می‌شود؛ در غیر این صورت هیچ پیوندی نشان داده نمی‌شود.'),
         h('div', { class: 'grid grid-cols-2 gap-3' }, field('نوع ابزار', type), field('وضعیت', status)),
         h('div', { class: 'flex flex-wrap gap-2' },
           button(saveLabel, { onclick: async () => {
             try {
-              await api.post('/admin/tools', { id: editingId, name: name.value, slug: slug.value, description: description.value, tool_type: type.value, status: status.value })
+              await api.post('/admin/tools', { id: editingId, name: name.value, slug: slug.value, description: description.value, education_url: educationUrl.value, tool_type: type.value, status: status.value })
               toast('ابزار ذخیره شد.')
               navigate('#/admin/tools')
             } catch (error) { toast(error.message || 'ذخیره ابزار ناموفق بود.', 'danger') }
@@ -249,18 +254,22 @@ route('#/admin/pledge', async () => {
   try {
     const settings = await api.get('/admin/pledge')
     const title = input({ value: settings.title || 'پیمان رشد مالی', placeholder: 'عنوان پیمان' })
+    const intro = h('textarea', { class: 'mt-2 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm leading-7 text-slate-800', rows: '3' }, settings.intro || '')
     const text = h('textarea', { class: 'mt-2 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm leading-7 text-slate-800', rows: '14' }, settings.text || '')
+    const pledgeLearningUrl = input({ value: settings.learning_url || '', placeholder: 'https://… لینک جلسه آموزشی پیمان (اختیاری)' })
     const renewal = h('input', { type: 'number', min: '0', max: '3650', value: String(settings.renewal_days ?? 365), class: 'mt-2 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900' })
     adminShell(h('div', { class: 'space-y-4' },
       h('div', {}, h('h1', { class: 'text-xl font-black text-slate-900' }, 'پیمان رشد مالی'), h('p', { class: 'mt-1 text-xs text-slate-500' }, 'متن پیمان و فاصله زمانی تجدید آن را مدیریت کنید.')),
       card('متن پیمان', h('div', { class: 'space-y-3' },
         field('عنوان', title),
+        field('توضیح کوتاه برای کاربر', intro),
         field('متن کامل پیمان', text),
+        field('لینک جلسه آموزشی مرتبط (اختیاری)', pledgeLearningUrl),
         field('فاصله تجدید (روز)', renewal),
         h('p', { class: 'text-[11px] leading-6 text-slate-500' }, 'عدد صفر یعنی پس از تأیید اولیه، تجدید دوره‌ای غیرفعال باشد. تغییر متن، تاریخ تأیید قبلی کاربران را پاک نمی‌کند؛ پیمان فقط در زمان سررسید یا برای کاربران جدید نمایش داده می‌شود.'),
         button('ذخیره تنظیمات پیمان', { onclick: async () => {
           try {
-            await api.put('/admin/pledge', { title: title.value, text: text.value, renewal_days: Number(renewal.value) })
+            await api.put('/admin/pledge', { title: title.value, intro: intro.value, text: text.value, learning_url: pledgeLearningUrl.value, renewal_days: Number(renewal.value) })
             toast('تنظیمات پیمان ذخیره شد.')
           } catch (error) { toast(error.message || 'ذخیره تنظیمات پیمان ناموفق بود.', 'danger') }
         } }),
