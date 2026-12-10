@@ -21,7 +21,7 @@ final class PledgeService
 
     private static function keyColumn(): string
     {
-        return Database::pdo()->getAttribute(\\PDO::ATTR_DRIVER_NAME) === 'mysql' ? '`key`' : '"key"';
+        return Database::pdo()->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql' ? '`key`' : '"key"';
     }
 
     private static function setting(string $key, string $fallback): string
