@@ -81,6 +81,41 @@ final class AdminService
         return $st->fetch() ?: [];
     }
 
+    // ————— کتابخانه ابزارها —————
+    public static function listTools(): array
+    {
+        return Database::pdo()->query('SELECT id,name,slug,description,tool_type,status,version,created_at,updated_at FROM tools ORDER BY name')->fetchAll();
+    }
+
+    public static function saveTool(array $input, string $adminId): array
+    {
+        $id = (string)($input['id'] ?? Uuid::v4());
+        $name = trim((string)($input['name'] ?? ''));
+        $slug = strtolower(trim((string)($input['slug'] ?? '')));
+        $description = trim((string)($input['description'] ?? ''));
+        $type = strtolower(trim((string)($input['tool_type'] ?? 'calculator')));
+        $status = (string)($input['status'] ?? 'active');
+        if ($name === '' || mb_strlen($name) > 160) throw HttpException::unprocessable('نام ابزار الزامی و حداکثر ۱۶۰ نویسه است.');
+        if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) || strlen($slug) > 191) throw HttpException::unprocessable('شناسه ابزار باید به‌صورت انگلیسی و با خط تیره باشد.');
+        if (!preg_match('/^[a-z][a-z0-9_-]{1,23}$/', $type)) throw HttpException::unprocessable('نوع ابزار معتبر نیست.');
+        if (!in_array($status, ['active', 'inactive', 'archived'], true)) throw HttpException::unprocessable('وضعیت ابزار معتبر نیست.');
+        if (mb_strlen($description) > 3000) throw HttpException::unprocessable('توضیحات ابزار بیش از حد طولانی است.');
+        $pdo = Database::pdo();
+        $check = $pdo->prepare('SELECT id FROM tools WHERE id=?');
+        $check->execute([$id]);
+        if ($check->fetch()) {
+            $pdo->prepare('UPDATE tools SET name=?,slug=?,description=?,tool_type=?,status=?,version=version+1,updated_at=? WHERE id=?')
+                ->execute([$name, $slug, $description ?: null, $type, $status, self::now(), $id]);
+        } else {
+            $pdo->prepare('INSERT INTO tools (id,name,slug,description,tool_type,status,version,created_at,updated_at) VALUES (?,?,?,?,?,?,1,?,?)')
+                ->execute([$id, $name, $slug, $description ?: null, $type, $status, self::now(), self::now()]);
+        }
+        Audit::log($adminId, 'admin.tool_saved', 'tool', $id, null, ['slug' => $slug, 'status' => $status]);
+        $st = $pdo->prepare('SELECT id,name,slug,description,tool_type,status,version,created_at,updated_at FROM tools WHERE id=?');
+        $st->execute([$id]);
+        return $st->fetch();
+    }
+
     // ————— پلن‌ها —————
     public static function listPlans(): array
     {
