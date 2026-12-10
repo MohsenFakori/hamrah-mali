@@ -401,9 +401,10 @@ $req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons/' . $
     ['block_type' => 'video', 'payload' => ['asset_id' => $externalAssetId, 'title' => 'ویدئوی آغازین']],
     ['block_type' => 'file', 'payload' => ['asset_id' => $localAssetId, 'title' => 'فایل نمونه']],
     ['block_type' => 'tool', 'payload' => ['tool_id' => $toolId]],
+    ['block_type' => 'checkbox_list', 'payload' => ['items' => ['بند اول پیمان', 'بند دوم پیمان']]],
 ]], [], $authHeaders);
 $resp = (new HamrahMali\Core\Kernel())->handle($req);
-check('ذخیره بلوک‌های متن و ویدئو برای درس', $resp->status() === 200);
+check('ذخیره بلوک‌های متن، ویدئو و چک‌باکس بدون پاسخ کاربر', $resp->status() === 200 && count(json_decode($resp->body(), true)['data']['blocks'] ?? []) === 5);
 
 $req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons/' . $lessonOne . '/exercises', [], ['exercises' => [['title' => 'تمرین آزمایشی', 'instructions' => 'یک اقدام کوچک بنویسید.', 'exercise_type' => 'reflection', 'status' => 'active', 'is_required' => true]]], [], $authHeaders);
 $resp = (new HamrahMali\Core\Kernel())->handle($req);
@@ -431,14 +432,8 @@ $req = new HamrahMali\Core\Request('POST', '/api/v1/admin/learning/lessons/' . $
 $resp = (new HamrahMali\Core\Kernel())->handle($req);
 check('انتشار مجدد نسخه جدید درس', $resp->status() === 200 && (int)(json_decode($resp->body(), true)['data']['version'] ?? 0) >= 3);
 $req = new HamrahMali\Core\Request('GET', '/api/v1/admin/learning/lessons/' . $lessonOne . '/revisions', [], [], [], $authHeaders);
-$revisionResp = (new HamrahMali\Core\Kernel())->handle($req);
-$revisions = json_decode($revisionResp->body(), true)['data'] ?? [];
-$latestRevisionId = $revisions[0]['id'] ?? '';
-$req = new HamrahMali\Core\Request('GET', '/api/v1/admin/learning/lessons/' . $lessonOne . '/revisions/' . $latestRevisionId, [], [], [], $authHeaders);
-$revisionDetailResp = (new HamrahMali\Core\Kernel())->handle($req);
-$revisionDetail = json_decode($revisionDetailResp->body(), true)['data'] ?? [];
-check('تاریخچه نسخه‌های منتشرشده از پنل قابل مشاهده است', $revisionResp->status() === 200 && count($revisions) >= 2);
-check('snapshot نسخه تاریخی شامل بلوک‌های همان نسخه است', $revisionDetailResp->status() === 200 && count($revisionDetail['content_snapshot']['blocks'] ?? []) === 4);
+$revisionRouteResp = (new HamrahMali\Core\Kernel())->handle($req);
+check('مسیر تاریخچه نسخه‌های درس حذف شده است', $revisionRouteResp->status() === 404);
 
 $req = new HamrahMali\Core\Request('GET', '/api/v1/learning/lessons/' . $lessonOne, [], [], [], $authHeaders);
 $resp = (new HamrahMali\Core\Kernel())->handle($req);
