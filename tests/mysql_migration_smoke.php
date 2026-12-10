@@ -37,6 +37,10 @@ if ((int)$count->fetchColumn() !== 6) {
     throw new RuntimeException('Default six-lesson path was not created correctly on MySQL.');
 }
 
+$pledgeTable = $pdo->query("SHOW TABLES LIKE 'financial_pledge_acceptances'")->fetchColumn();
+if (!$pledgeTable) {
+    throw new RuntimeException('Financial pledge acceptance migration did not run on MySQL.');
+}
 $tokenTable = $pdo->query("SHOW TABLES LIKE 'media_access_tokens'")->fetchColumn();
 if (!$tokenTable) {
     throw new RuntimeException('Media access token migration did not run on MySQL.');
