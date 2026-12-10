@@ -42,23 +42,7 @@ final class AuthContext
         ];
         self::$userPermissions = RbacService::permissionsForUser($row['id']);
 
-        // مدیر برای مدیریت سامانه از پیمان عبور می‌کند؛ کاربر عادی تا پذیرش/تجدید پیمان به APIهای محصول دسترسی ندارد.
-        $path = $request->path();
-        $pledgeExempt = in_array($path, [
-            '/api/v1/pledge',
-            '/api/v1/pledge/accept',
-            '/api/v1/me',
-            '/api/v1/me/permissions',
-            '/api/v1/auth/logout',
-        ], true) || str_starts_with($path, '/api/v1/admin/');
-        if (!$pledgeExempt && !PledgeService::statusForUser($row['id'])['needs_acceptance']) {
-            return self::$currentUser;
-        }
-        if (!$pledgeExempt) {
-            throw HttpException::forbidden('برای ادامه استفاده از همراه مالی، ابتدا پیمان رشد مالی را تأیید کنید.', ['reason' => 'pledge_required']);
-        }
-        return self::$currentUser;
-    }
+        return self::$currentUser;    }
 
     public static function user(): array
     {
