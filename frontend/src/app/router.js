@@ -1,4 +1,6 @@
 // app/router.js — مسیریابی hash ساده + route guard (PRD فاز ۳)
+import { api } from '../lib/api.js'
+
 const routes = []
 let notFound = null
 let currentCleanup = null
@@ -39,6 +41,19 @@ function match(pattern, path) {
 export async function render() {
   const path = (location.hash || '#/').replace(/^#/, '') || '/'
   document.body.classList.toggle('auth-mode', path.startsWith('/auth'))
+
+  // پیمان، دروازه سراسری محیط کاربر است؛ مدیریت و صفحه پذیرش از این بررسی مستثنا هستند.
+  const token = localStorage.getItem('hm_token')
+  const isPublicRoute = path.startsWith('/auth') || path.startsWith('/admin') || path === '/pledge'
+  if (token && !isPublicRoute) {
+    try {
+      const pledge = await api.get('/pledge')
+      if (pledge.needs_acceptance) {
+        if (location.hash !== '#/pledge') location.hash = '#/pledge'
+        return
+      }
+    } catch { /* خطای احراز هویت/شبکه توسط route مقصد مدیریت می‌شود. */ }
+  }
   if (currentCleanup) { try { currentCleanup() } catch { /* noop */ } currentCleanup = null }
   for (const r of routes) {
     const params = match(r.pattern, path)
