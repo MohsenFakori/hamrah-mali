@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace HamrahMali\Core;
 
 use HamrahMali\Modules\Access\RbacService;
-use HamrahMali\Modules\Pledge\PledgeService;
 
 /**
  * AuthContext — کاربر جاری + مجوزها (PRD 8.5: RBAC در backend enforce)
