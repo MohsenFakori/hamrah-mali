@@ -162,20 +162,20 @@ $token = $loginData['token'];
 $authHeaders = ['content-type' => 'application/json', 'authorization' => 'Bearer ' . $token];
 
 // پیمان مستقل: دسترسی محصول تا پذیرش اولیه مسدود است و فقط آخرین زمان نگهداری می‌شود.
-$req = new HamrahMali\\Core\\Request('GET', '/api/v1/pledge', [], [], [], $authHeaders);
-$pledgeStatus = (new HamrahMali\\Core\\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/pledge', [], [], [], $authHeaders);
+$pledgeStatus = (new HamrahMali\Core\Kernel())->handle($req);
 $pledgeData = json_decode($pledgeStatus->body(), true)['data'] ?? [];
 check('پیمان برای کاربر جدید الزامی است', $pledgeStatus->status() === 200 && ($pledgeData['needs_acceptance'] ?? false) === true);
-$req = new HamrahMali\\Core\\Request('GET', '/api/v1/finance/snapshot', [], [], [], $authHeaders);
-$blockedFinance = (new HamrahMali\\Core\\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/finance/snapshot', [], [], [], $authHeaders);
+$blockedFinance = (new HamrahMali\Core\Kernel())->handle($req);
 check('تا پیش از پذیرش پیمان API مالی مسدود است', $blockedFinance->status() === 403 && (json_decode($blockedFinance->body(), true)['error']['details']['reason'] ?? '') === 'pledge_required');
-$req = new HamrahMali\\Core\\Request('POST', '/api/v1/pledge/accept', [], [], [], $authHeaders);
-$pledgeAccepted = (new HamrahMali\\Core\\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/pledge/accept', [], [], [], $authHeaders);
+$pledgeAccepted = (new HamrahMali\Core\Kernel())->handle($req);
 $acceptedAt = json_decode($pledgeAccepted->body(), true)['data']['accepted_at'] ?? null;
 $pledgeColumns = $pdo->query('PRAGMA table_info(financial_pledge_acceptances)')->fetchAll();
 check('پذیرش پیمان فقط زمان پذیرش را برمی‌گرداند', $pledgeAccepted->status() === 200 && $acceptedAt !== null && count($pledgeColumns) === 2);
-$req = new HamrahMali\\Core\\Request('GET', '/api/v1/pledge', [], [], [], $authHeaders);
-$pledgeStatusAfter = (new HamrahMali\\Core\\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/pledge', [], [], [], $authHeaders);
+$pledgeStatusAfter = (new HamrahMali\Core\Kernel())->handle($req);
 check('پس از پذیرش، پیمان دیگر مانع دسترسی نیست', $pledgeStatusAfter->status() === 200 && (json_decode($pledgeStatusAfter->body(), true)['data']['needs_acceptance'] ?? true) === false);
 $req = new HamrahMali\Core\Request('POST', '/api/v1/finance/cash-flow', [], ['period_key' => '2026-10', 'income_total' => '500000000', 'expense_total' => '450000000', 'essential_expense_total' => '300000000'], [], $authHeaders);
 $resp = (new HamrahMali\Core\Kernel())->handle($req);
@@ -308,7 +308,7 @@ $req = new HamrahMali\Core\Request('POST', '/api/v1/admin/notifications/broadcas
 ], [], $authHeaders);
 $resp = (new HamrahMali\Core\Kernel())->handle($req);
 $campaign = json_decode($resp->body(), true)['data'] ?? [];
-if ($resp->status() !== 200) echo "  broadcast diagnostic: HTTP " . $resp->status() . " " . $resp->body() . "\\n";
+if ($resp->status() !== 200) echo "  broadcast diagnostic: HTTP " . $resp->status() . " " . $resp->body() . "\n";
 check('ارسال اعلان با فرم تعاملی متصل', $resp->status() === 200 && !empty($campaign['campaign_id']) && (int)($campaign['sent'] ?? 0) >= 1);
 $campaignForm = $pdo->prepare('SELECT COUNT(*) FROM campaign_engagements WHERE campaign_id=? AND form_id=?');
 $campaignForm->execute([$campaign['campaign_id'] ?? '', $quizId]);
