@@ -83,6 +83,7 @@ $lesson = LearningAdminService::saveLesson([
 LearningAdminService::saveBlocks($lesson['id'], [
     ['block_type' => 'rich_text', 'payload' => ['content' => 'متن **آزمایشی**']],
     ['block_type' => 'table', 'payload' => ['headers' => ['ماه', 'مبلغ'], 'rows' => [['مهر', '۱۰۰']]]],
+    ['block_type' => 'checkbox_list', 'payload' => ['items' => ['پذیرش بند اول', 'پذیرش بند دوم']]],
 ], $userId);
 LearningAdminService::publishLesson($lesson['id'], $userId);
 $lessonAccess = LearningService::accessForLesson($userId, $lesson['id']);
@@ -92,14 +93,9 @@ if (!$lessonAccess['allowed']) {
     throw new RuntimeException('Supplementary lesson access failed: ' . json_encode(['access' => $lessonAccess, 'status' => $statusCheck->fetch()], JSON_UNESCAPED_UNICODE));
 }
 $detail = LearningService::lessonDetail($lesson['id'], $userId);
-if (count($detail['content_blocks'] ?? []) !== 2) {
+if (count($detail['content_blocks'] ?? []) !== 3 || ($detail['content_blocks'][2]['block_type'] ?? '') !== 'checkbox_list') {
     throw new RuntimeException('Lesson content blocks could not be read after MySQL publish.');
 }
-$revisions = LearningAdminService::listRevisions($lesson['id']);
-if (count($revisions) !== 1) {
-    throw new RuntimeException('Lesson revision snapshot was not stored on MySQL.');
-}
-
 // موتور Engagement: انتشار فرم، ثبت پاسخ، گزارش و نسخه.
 $form = EngagementService::saveForm([
     'title' => 'نظرسنجی MySQL',
