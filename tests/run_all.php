@@ -180,11 +180,11 @@ check('پس از پذیرش، پیمان دیگر مانع دسترسی نیست
 
 $pdo->prepare('UPDATE system_settings SET value=? WHERE "key"=?')->execute(['1', 'financial_pledge_renewal_days']);
 $pdo->prepare('UPDATE financial_pledge_acceptances SET accepted_at=? WHERE user_id=?')->execute([gmdate('c', time() - 2 * 86400), $loginData['user']['id']]);
-$req = new HamrahMali\\Core\\Request('GET', '/api/v1/finance/snapshot', [], [], [], $authHeaders);
-$renewalBlocked = (new HamrahMali\\Core\\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('GET', '/api/v1/finance/snapshot', [], [], [], $authHeaders);
+$renewalBlocked = (new HamrahMali\Core\Kernel())->handle($req);
 check('پس از پایان دوره تجدید، دسترسی دوباره به پیمان هدایت می‌شود', $renewalBlocked->status() === 403 && (json_decode($renewalBlocked->body(), true)['error']['details']['reason'] ?? '') === 'pledge_required');
-$req = new HamrahMali\\Core\\Request('POST', '/api/v1/pledge/accept', [], [], [], $authHeaders);
-$renewedPledge = (new HamrahMali\\Core\\Kernel())->handle($req);
+$req = new HamrahMali\Core\Request('POST', '/api/v1/pledge/accept', [], [], [], $authHeaders);
+$renewedPledge = (new HamrahMali\Core\Kernel())->handle($req);
 check('تأیید مجدد فقط تاریخ آخر را به‌روزرسانی می‌کند', $renewedPledge->status() === 200 && (json_decode($renewedPledge->body(), true)['data']['accepted_at'] ?? null) !== null);
 $pdo->prepare('UPDATE system_settings SET value=? WHERE "key"=?')->execute(['365', 'financial_pledge_renewal_days']);
 $req = new HamrahMali\Core\Request('POST', '/api/v1/finance/cash-flow', [], ['period_key' => '2026-10', 'income_total' => '500000000', 'expense_total' => '450000000', 'essential_expense_total' => '300000000'], [], $authHeaders);
