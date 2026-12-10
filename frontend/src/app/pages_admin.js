@@ -24,6 +24,8 @@ async function requireAdmin() {
         ['admin.settings.manage', '#/admin/flags'],
         ['admin.content.manage', '#/admin/contents'],
         ['admin.learning.manage', '#/admin/learning'],
+        ['admin.learning.manage', '#/admin/tools'],
+        ['admin.learning.manage', '#/admin/pledge'],
         ['admin.pyramid.manage', '#/admin/pyramid'],
         ['admin.notifications.manage', '#/admin/notifications'],
         ['admin.support.manage', '#/admin/support'],
@@ -150,6 +152,122 @@ route('#/admin', async () => {
     ))
   } catch (e) {
     adminShell(alertBox('danger', e.message || 'دسترسی مدیریتی لازم است.'))
+  }
+})
+
+// ————— کتابخانه متمرکز ابزارها —————
+route('#/admin/tools', async () => {
+  if (!(await requireAdmin())) return
+  const p = page()
+  p.innerHTML = ''
+  p.append(loadingRow())
+  try {
+    const tools = await api.get('/admin/tools')
+    const name = input({ placeholder: 'نام ابزار' })
+    const slug = input({ placeholder: 'شناسه انگلیسی، مانند asset-register' })
+    const description = h('textarea', { class: 'mt-2 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-800', rows: '3', placeholder: 'توضیح کوتاه ابزار' })
+    const type = select({}, [
+      { value: 'calculator', label: 'محاسبه‌گر' },
+      { value: 'form', label: 'فرم / ثبت اطلاعات' },
+      { value: 'planner', label: 'برنامه‌ریز' },
+      { value: 'assessment', label: 'ارزیابی' },
+    ])
+    const status = select({}, [
+      { value: 'active', label: 'فعال' },
+      { value: 'inactive', label: 'غیرفعال' },
+      { value: 'archived', label: 'بایگانی' },
+    ])
+    let editingId = null
+    const list = h('div', { class: 'space-y-2' })
+    const renderList = () => {
+      list.innerHTML = ''
+      if (!tools.length) list.append(emptyState('ابزاری ثبت نشده است', 'از فرم بالا ابزار جدیدی اضافه کنید.'))
+      for (const tool of tools) {
+        list.append(h('div', { class: 'flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3' },
+          h('div', { class: 'min-w-0 flex-1' },
+            h('div', { class: 'flex flex-wrap items-center gap-2' },
+              h('b', { class: 'text-sm text-slate-900' }, tool.name),
+              badge(tool.status === 'active' ? 'فعال' : tool.status === 'inactive' ? 'غیرفعال' : 'بایگانی', tool.status === 'active' ? 'success' : 'muted'),
+            ),
+            h('p', { class: 'mt-1 text-[11px] text-slate-500' }, tool.slug + ' · ' + tool.tool_type),
+            tool.description ? h('p', { class: 'mt-1 text-xs text-slate-600' }, tool.description) : null,
+          ),
+          button('ویرایش', { style: 'secondary', onclick: () => {
+            editingId = tool.id
+            name.value = tool.name || ''
+            slug.value = tool.slug || ''
+            description.value = tool.description || ''
+            type.value = tool.tool_type || 'calculator'
+            status.value = tool.status || 'active'
+            saveLabel.textContent = 'ذخیره تغییرات'
+          } }),
+        ))
+      }
+    }
+    const saveLabel = h('span', {}, 'ثبت ابزار')
+    const reset = () => {
+      editingId = null
+      name.value = ''
+      slug.value = ''
+      description.value = ''
+      type.value = 'calculator'
+      status.value = 'active'
+      saveLabel.textContent = 'ثبت ابزار'
+    }
+    renderList()
+    adminShell(h('div', { class: 'space-y-4' },
+      h('div', {}, h('h1', { class: 'text-xl font-black text-slate-900' }, 'ابزارها'), h('p', { class: 'mt-1 text-xs text-slate-500' }, 'فهرست متمرکز ابزارهای مالی و مدیریت وضعیت آن‌ها.')),
+      card('افزودن / ویرایش ابزار', h('div', { class: 'space-y-3' },
+        field('نام ابزار', name),
+        field('شناسه انگلیسی', slug),
+        field('توضیحات', description),
+        h('div', { class: 'grid grid-cols-2 gap-3' }, field('نوع ابزار', type), field('وضعیت', status)),
+        h('div', { class: 'flex flex-wrap gap-2' },
+          button(saveLabel, { onclick: async () => {
+            try {
+              await api.post('/admin/tools', { id: editingId, name: name.value, slug: slug.value, description: description.value, tool_type: type.value, status: status.value })
+              toast('ابزار ذخیره شد.')
+              navigate('#/admin/tools')
+            } catch (error) { toast(error.message || 'ذخیره ابزار ناموفق بود.', 'danger') }
+          } }),
+          button('پاک‌کردن فرم', { style: 'secondary', onclick: reset }),
+        ),
+      )),
+      card('فهرست ابزارها', list),
+    ))
+  } catch (error) {
+    adminShell(alertBox('danger', error.message || 'دریافت ابزارها ناموفق بود.'))
+  }
+})
+
+// ————— تنظیمات پیمان رشد مالی —————
+route('#/admin/pledge', async () => {
+  if (!(await requireAdmin())) return
+  const p = page()
+  p.innerHTML = ''
+  p.append(loadingRow())
+  try {
+    const settings = await api.get('/admin/pledge')
+    const title = input({ value: settings.title || 'پیمان رشد مالی', placeholder: 'عنوان پیمان' })
+    const text = h('textarea', { class: 'mt-2 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm leading-7 text-slate-800', rows: '14' }, settings.text || '')
+    const renewal = h('input', { type: 'number', min: '0', max: '3650', value: String(settings.renewal_days ?? 365), class: 'mt-2 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900' })
+    adminShell(h('div', { class: 'space-y-4' },
+      h('div', {}, h('h1', { class: 'text-xl font-black text-slate-900' }, 'پیمان رشد مالی'), h('p', { class: 'mt-1 text-xs text-slate-500' }, 'متن پیمان و فاصله زمانی تجدید آن را مدیریت کنید.')),
+      card('متن پیمان', h('div', { class: 'space-y-3' },
+        field('عنوان', title),
+        field('متن کامل پیمان', text),
+        field('فاصله تجدید (روز)', renewal),
+        h('p', { class: 'text-[11px] leading-6 text-slate-500' }, 'عدد صفر یعنی پس از تأیید اولیه، تجدید دوره‌ای غیرفعال باشد. تغییر متن، تاریخ تأیید قبلی کاربران را پاک نمی‌کند؛ پیمان فقط در زمان سررسید یا برای کاربران جدید نمایش داده می‌شود.'),
+        button('ذخیره تنظیمات پیمان', { onclick: async () => {
+          try {
+            await api.put('/admin/pledge', { title: title.value, text: text.value, renewal_days: Number(renewal.value) })
+            toast('تنظیمات پیمان ذخیره شد.')
+          } catch (error) { toast(error.message || 'ذخیره تنظیمات پیمان ناموفق بود.', 'danger') }
+        } }),
+      )),
+    ))
+  } catch (error) {
+    adminShell(alertBox('danger', error.message || 'دریافت تنظیمات پیمان ناموفق بود.'))
   }
 })
 
