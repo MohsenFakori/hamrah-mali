@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace HamrahMali\\Modules\\Pledge;
+namespace HamrahMali\Modules\Pledge;
 
-use HamrahMali\\Core\\Database;
-use HamrahMali\\Core\\HttpException;
+use HamrahMali\Core\Database;
+use HamrahMali\Core\HttpException;
 
 final class PledgeService
 {
@@ -14,14 +14,19 @@ final class PledgeService
 
     private static function now(): string
     {
-        return Database::pdo()->getAttribute(\\PDO::ATTR_DRIVER_NAME) === 'mysql'
+        return Database::pdo()->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql'
             ? gmdate('Y-m-d H:i:s')
             : gmdate('c');
     }
 
+    private static function keyColumn(): string
+    {
+        return Database::pdo()->getAttribute(\\PDO::ATTR_DRIVER_NAME) === 'mysql' ? '`key`' : '"key"';
+    }
+
     private static function setting(string $key, string $fallback): string
     {
-        $st = Database::pdo()->prepare('SELECT value FROM system_settings WHERE "key"=?');
+        $st = Database::pdo()->prepare('SELECT value FROM system_settings WHERE ' . self::keyColumn() . '=?');
         $st->execute([$key]);
         $value = $st->fetchColumn();
         return $value === false ? $fallback : (string)$value;
@@ -91,13 +96,14 @@ final class PledgeService
             'financial_pledge_renewal_days' => (string)$days,
         ];
         foreach ($values as $key => $value) {
-            $st = $pdo->prepare('SELECT "key" FROM system_settings WHERE "key"=?');
+            $keyColumn = self::keyColumn();
+            $st = $pdo->prepare('SELECT ' . $keyColumn . ' FROM system_settings WHERE ' . $keyColumn . '=?');
             $st->execute([$key]);
             if ($st->fetchColumn()) {
-                $pdo->prepare('UPDATE system_settings SET value=?,updated_by=?,updated_at=? WHERE "key"=?')
+                $pdo->prepare('UPDATE system_settings SET value=?,updated_by=?,updated_at=? WHERE ' . $keyColumn . '=?')
                     ->execute([$value, $adminId, $now, $key]);
             } else {
-                $pdo->prepare('INSERT INTO system_settings ("key",value,schema_version,updated_by,updated_at) VALUES (?,?,1,?,?)')
+                $pdo->prepare('INSERT INTO system_settings (' . $keyColumn . ',value,schema_version,updated_by,updated_at) VALUES (?,?,1,?,?)')
                     ->execute([$key, $value, $adminId, $now]);
             }
         }
