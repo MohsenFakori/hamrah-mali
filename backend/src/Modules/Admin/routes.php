@@ -55,6 +55,16 @@ return function (\HamrahMali\Core\Router $router): void {
             return Response::success(['assigned' => true]);
         });
 
+        $r->get('/tools', function (Request $req) use ($guard): Response {
+            $guard($req, 'admin.learning.manage');
+            return Response::success(AdminService::listTools());
+        });
+
+        $r->post('/tools', function (Request $req) use ($guard): Response {
+            $admin = $guard($req, 'admin.learning.manage');
+            return Response::success(AdminService::saveTool($req->body(), $admin['id']));
+        });
+
         $r->get('/plans', function (Request $req) use ($guard): Response {
             $guard($req, 'admin.plans.manage');
             return Response::success(AdminService::listPlans());
