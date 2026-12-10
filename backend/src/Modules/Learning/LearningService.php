@@ -369,7 +369,7 @@ final class LearningService
                 }
             }
             if ($block['block_type'] === 'tool' && !empty($block['payload']['tool_id'])) {
-                $toolQuery = $pdo->prepare("SELECT id,name,slug,description FROM tools WHERE id=? AND status='active'");
+                $toolQuery = $pdo->prepare("SELECT id,name,slug,description,education_url FROM tools WHERE id=? AND status='active'");
                 $toolQuery->execute([(string)$block['payload']['tool_id']]);
                 $block['tool'] = $toolQuery->fetch() ?: null;
             }
@@ -382,7 +382,7 @@ final class LearningService
         $st->execute([$lessonId]);
         $engagements = $st->fetchAll();
 
-        $st = $pdo->prepare("SELECT t.id,t.name,t.slug,t.description,ltl.relationship_type,ltl.sort_order
+        $st = $pdo->prepare("SELECT t.id,t.name,t.slug,t.description,t.education_url,ltl.relationship_type,ltl.sort_order
             FROM lesson_tool_links ltl JOIN tools t ON t.id=ltl.tool_id WHERE ltl.lesson_id=? ORDER BY ltl.sort_order");
         $st->execute([$lessonId]);
         $tools = $st->fetchAll();
