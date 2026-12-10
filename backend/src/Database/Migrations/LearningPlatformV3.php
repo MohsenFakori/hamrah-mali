@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace HamrahMali\\Database\\Migrations;
+namespace HamrahMali\Database\Migrations;
 
 use PDO;
 
