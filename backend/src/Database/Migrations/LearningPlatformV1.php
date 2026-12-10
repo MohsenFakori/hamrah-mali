@@ -36,20 +36,6 @@ final class LearningPlatformV1
             FOREIGN KEY (lesson_id) REFERENCES lessons(id) ON DELETE CASCADE
         )";
 
-        $statements[] = "CREATE TABLE IF NOT EXISTS learning_lesson_revisions (
-            id {$id} PRIMARY KEY,
-            lesson_id {$id} NOT NULL,
-            version INTEGER NOT NULL,
-            title TEXT NOT NULL,
-            summary TEXT,
-            content_snapshot TEXT NOT NULL,
-            created_by {$id},
-            created_at {$ts} NOT NULL {$now},
-            UNIQUE (lesson_id, version),
-            FOREIGN KEY (lesson_id) REFERENCES lessons(id) ON DELETE CASCADE,
-            FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
-        )";
-
         $statements[] = "CREATE TABLE IF NOT EXISTS learning_lesson_requirements (
             id {$id} PRIMARY KEY,
             lesson_id {$id} NOT NULL,
