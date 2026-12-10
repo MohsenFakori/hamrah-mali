@@ -61,6 +61,8 @@ final class PledgeService
         return [
             'title' => $settings['title'],
             'text' => $settings['text'],
+            'intro' => $settings['intro'],
+            'learning_url' => $settings['learning_url'],
             'renewal_days' => $settings['renewal_days'],
             'last_accepted_at' => $acceptedAt,
             'next_due_at' => $nextDueAt,
