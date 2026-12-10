@@ -84,7 +84,7 @@ final class AdminService
     // ————— کتابخانه ابزارها —————
     public static function listTools(): array
     {
-        return Database::pdo()->query('SELECT id,name,slug,description,tool_type,status,version,created_at,updated_at FROM tools ORDER BY name')->fetchAll();
+        return Database::pdo()->query('SELECT id,name,slug,description,education_url,tool_type,status,version,created_at,updated_at FROM tools ORDER BY name')->fetchAll();
     }
 
     public static function saveTool(array $input, string $adminId): array
@@ -93,6 +93,8 @@ final class AdminService
         $name = trim((string)($input['name'] ?? ''));
         $slug = strtolower(trim((string)($input['slug'] ?? '')));
         $description = trim((string)($input['description'] ?? ''));
+        $educationUrl = trim((string)($input['education_url'] ?? ''));
+        if ($educationUrl !== '' && (!filter_var($educationUrl, FILTER_VALIDATE_URL) || !in_array(strtolower((string)parse_url($educationUrl, PHP_URL_SCHEME)), ['http', 'https'], true))) throw HttpException::unprocessable('لینک آموزش باید یک نشانی معتبر HTTP یا HTTPS باشد.');
         $type = strtolower(trim((string)($input['tool_type'] ?? 'calculator')));
         $status = (string)($input['status'] ?? 'active');
         if ($name === '' || mb_strlen($name) > 160) throw HttpException::unprocessable('نام ابزار الزامی و حداکثر ۱۶۰ نویسه است.');
@@ -104,14 +106,14 @@ final class AdminService
         $check = $pdo->prepare('SELECT id FROM tools WHERE id=?');
         $check->execute([$id]);
         if ($check->fetch()) {
-            $pdo->prepare('UPDATE tools SET name=?,slug=?,description=?,tool_type=?,status=?,version=version+1,updated_at=? WHERE id=?')
-                ->execute([$name, $slug, $description ?: null, $type, $status, self::now(), $id]);
+            $pdo->prepare('UPDATE tools SET name=?,slug=?,description=?,education_url=?,tool_type=?,status=?,version=version+1,updated_at=? WHERE id=?')
+                ->execute([$name, $slug, $description ?: null, $educationUrl ?: null, $type, $status, self::now(), $id]);
         } else {
-            $pdo->prepare('INSERT INTO tools (id,name,slug,description,tool_type,status,version,created_at,updated_at) VALUES (?,?,?,?,?,?,1,?,?)')
-                ->execute([$id, $name, $slug, $description ?: null, $type, $status, self::now(), self::now()]);
+            $pdo->prepare('INSERT INTO tools (id,name,slug,description,education_url,tool_type,status,version,created_at,updated_at) VALUES (?,?,?,?,?,?,?,1,?,?)')
+                ->execute([$id, $name, $slug, $description ?: null, $educationUrl ?: null, $type, $status, self::now(), self::now()]);
         }
         Audit::log($adminId, 'admin.tool_saved', 'tool', $id, null, ['slug' => $slug, 'status' => $status]);
-        $st = $pdo->prepare('SELECT id,name,slug,description,tool_type,status,version,created_at,updated_at FROM tools WHERE id=?');
+        $st = $pdo->prepare('SELECT id,name,slug,description,education_url,tool_type,status,version,created_at,updated_at FROM tools WHERE id=?');
         $st->execute([$id]);
         return $st->fetch();
     }
