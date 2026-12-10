@@ -438,6 +438,9 @@ final class LearningAdminService
     {
         return Database::transactional(function (\PDO $pdo) use ($lessonId, $actorId): array {
             $lesson = self::getLesson($lessonId);
+            $now = self::now();
+            $scheduled = !empty($lesson['release_at']) && $lesson['release_at'] > $now;
+            $status = $scheduled ? 'scheduled' : 'published';
             $pdo->prepare('UPDATE lessons SET status=?,version=version+1,updated_at=? WHERE id=?')
                 ->execute([$status, $now, $lessonId]);
             if (!empty($lesson['content_item_id'])) {
