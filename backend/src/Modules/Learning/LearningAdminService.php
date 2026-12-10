@@ -13,7 +13,7 @@ final class LearningAdminService
 {
     private const PATH_STATUSES = ['draft', 'published', 'archived'];
     private const LESSON_STATUSES = ['draft', 'published', 'scheduled', 'archived'];
-    private const BLOCK_TYPES = ['heading', 'paragraph', 'rich_text', 'bullet_list', 'ordered_list', 'link', 'table', 'quote', 'image', 'audio', 'video', 'file', 'callout', 'tool', 'engagement', 'exercise', 'checklist'];
+    private const BLOCK_TYPES = ['heading', 'paragraph', 'rich_text', 'bullet_list', 'ordered_list', 'link', 'table', 'quote', 'image', 'audio', 'video', 'file', 'callout', 'tool', 'engagement', 'exercise', 'checklist', 'checkbox_list'];
     private const REQUIREMENT_TYPES = ['lesson_completed', 'tool_completed', 'exercise_submitted', 'checklist_completed', 'engagement_passed'];
 
     public static function listTools(): array
@@ -139,29 +139,6 @@ final class LearningAdminService
         }
         unset($checklist);
         return $lesson;
-    }
-
-    /** فهرست نسخه‌های منتشرشده یک درس برای مشاهده تاریخچه تغییرات */
-    public static function listRevisions(string $lessonId): array
-    {
-        $pdo = Database::pdo();
-        $check = $pdo->prepare('SELECT id FROM lessons WHERE id=?');
-        $check->execute([$lessonId]);
-        if (!$check->fetch()) throw HttpException::notFound('درس یافت نشد.');
-        $st = $pdo->prepare('SELECT id,version,title,summary,created_at FROM learning_lesson_revisions WHERE lesson_id=? ORDER BY version DESC');
-        $st->execute([$lessonId]);
-        return $st->fetchAll();
-    }
-
-    /** جزئیات snapshot تاریخی؛ فقط خواندنی و بدون تغییر محتوای جاری */
-    public static function getRevision(string $lessonId, string $revisionId): array
-    {
-        $st = Database::pdo()->prepare('SELECT id,lesson_id,version,title,summary,content_snapshot,created_at FROM learning_lesson_revisions WHERE id=? AND lesson_id=?');
-        $st->execute([$revisionId, $lessonId]);
-        $revision = $st->fetch();
-        if (!$revision) throw HttpException::notFound('نسخه تاریخی درس یافت نشد.');
-        $revision['content_snapshot'] = json_decode((string)$revision['content_snapshot'], true) ?: [];
-        return $revision;
     }
 
     public static function saveLesson(array $input, string $actorId): array
@@ -461,30 +438,13 @@ final class LearningAdminService
     {
         return Database::transactional(function (\PDO $pdo) use ($lessonId, $actorId): array {
             $lesson = self::getLesson($lessonId);
-            $revision = $pdo->prepare('SELECT COALESCE(MAX(version),0)+1 FROM learning_lesson_revisions WHERE lesson_id=?');
-            $revision->execute([$lessonId]);
-            $version = (int)$revision->fetchColumn();
-            $snapshot = [
-                'lesson' => ['title' => $lesson['title'], 'summary' => $lesson['summary'], 'version' => $lesson['version']],
-                'blocks' => $lesson['blocks'],
-                'requirements' => $lesson['requirements'],
-                'tools' => $lesson['tools'],
-                'engagements' => $lesson['engagements'],
-                'exercises' => $lesson['exercises'],
-                'checklists' => $lesson['checklists'],
-            ];
-            $now = self::now();
-            $scheduled = !empty($lesson['release_at']) && $lesson['release_at'] > $now;
-            $status = $scheduled ? 'scheduled' : 'published';
-            $pdo->prepare('INSERT INTO learning_lesson_revisions (id,lesson_id,version,title,summary,content_snapshot,created_by,created_at) VALUES (?,?,?,?,?,?,?,?)')
-                ->execute([Uuid::v4(), $lessonId, $version, $lesson['title'], $lesson['summary'], json_encode($snapshot, JSON_UNESCAPED_UNICODE), $actorId, $now]);
             $pdo->prepare('UPDATE lessons SET status=?,version=version+1,updated_at=? WHERE id=?')
                 ->execute([$status, $now, $lessonId]);
             if (!empty($lesson['content_item_id'])) {
                 $pdo->prepare("UPDATE content_items SET status=?,published_at=CASE WHEN ?='published' THEN COALESCE(published_at,?) ELSE published_at END,updated_at=? WHERE id=?")
                     ->execute([$status, $status, $now, $now, $lesson['content_item_id']]);
             }
-            self::audit($pdo, $actorId, $scheduled ? 'learning.lesson_scheduled' : 'learning.lesson_published', 'lesson', $lessonId, ['revision' => $version, 'release_at' => $lesson['release_at']]);
+            self::audit($pdo, $actorId, $scheduled ? 'learning.lesson_scheduled' : 'learning.lesson_published', 'lesson', $lessonId, ['release_at' => $lesson['release_at']]);
             return self::getLesson($lessonId);
         });
     }
@@ -578,7 +538,7 @@ public static function archiveLesson(string $lessonId, string $actorId): void
         $required = match ($type) {
             'heading', 'paragraph', 'quote' => ['text'],
             'rich_text', 'callout' => ['content'],
-            'bullet_list', 'ordered_list' => ['items'],
+            'bullet_list', 'ordered_list', 'checkbox_list' => ['items'],
             'link' => ['text', 'url'],
             'table' => ['headers', 'rows'],
             'image', 'audio', 'video', 'file' => ['asset_id'],
@@ -593,7 +553,7 @@ public static function archiveLesson(string $lessonId, string $actorId): void
         }
         if (in_array($type, ['heading', 'paragraph', 'quote'], true) && mb_strlen((string)$payload['text']) > 20000) throw HttpException::unprocessable('متن بلوک بیش از حد طولانی است.');
         if (in_array($type, ['rich_text', 'callout'], true) && mb_strlen((string)$payload['content']) > 50000) throw HttpException::unprocessable('متن بلوک بیش از حد طولانی است.');
-        if (in_array($type, ['bullet_list', 'ordered_list'], true)) {
+        if (in_array($type, ['bullet_list', 'ordered_list', 'checkbox_list'], true)) {
             if (!is_array($payload['items']) || count($payload['items']) > 100) throw HttpException::unprocessable('ساختار فهرست معتبر نیست.');
             foreach ($payload['items'] as $item) {
                 if (!is_scalar($item) || mb_strlen((string)$item) > 1000) throw HttpException::unprocessable('هر مورد فهرست باید متن ساده و حداکثر ۱۰۰۰ نویسه باشد.');
