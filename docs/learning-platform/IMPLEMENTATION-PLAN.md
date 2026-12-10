@@ -81,7 +81,7 @@
 - [x] تست ارتباط فرم و کمپین اعلان.
 - [x] PHP syntax validation.
 - [x] Frontend tests و production build.
-- [x] MySQL 8.4 integration smoke test در CI (Schema، migrationهای idempotent، مسیر ترتیبی، CRUD درس و بلوک، snapshot نسخه، فرم/پاسخ/گزارش و تحویل کمپین اعلان).
+- [x] MySQL 8.4 integration smoke test در CI (Schema، migrationهای idempotent، مسیر ترتیبی، CRUD درس و بلوک، چک‌باکس موقت بدون ثبت پاسخ، فرم/پاسخ/گزارش و تحویل کمپین اعلان).
 - [ ] اجرای کل suite یکپارچه روی MySQL؛ suite فعلی هنوز SQLite است.
 - [ ] تست دستی تمام مسیرها در محیط Laragon.
 - [ ] بررسی backup و اجرای migration روی کپی دیتابیس واقعی.
