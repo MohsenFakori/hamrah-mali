@@ -310,6 +310,7 @@ function renderBlock(block) {
       h('table', { class: 'w-full text-right text-xs' }, header, h('tbody', { class: 'divide-y divide-line' }, ...rows)),
     )
   }
+  if (block.block_type === 'checkbox_list') return h('div', { class: 'space-y-3 rounded-xl border border-line bg-panel p-4' }, ...(payload.items || []).map((item) => h('label', { class: 'flex items-start gap-3 text-sm leading-7 text-main' }, h('input', { type: 'checkbox', class: 'mt-1 size-4 shrink-0 accent-blue-600' }), h('span', {}, String(item)))))
   if (block.block_type === 'rich_text') return renderRichText(payload.content || '')
   if (block.block_type === 'callout') return h('div', { class: 'rounded-xl border border-brand/20 bg-brand/5 p-4' }, renderRichText(payload.content || ''))
   if (block.block_type === 'image' && block.asset?.url) return h('figure', { class: 'space-y-2' }, h('img', { src: block.asset.url, alt: payload.alt || '', class: 'max-h-[560px] w-full rounded-xl object-contain' }), payload.caption ? h('figcaption', { class: 'text-center text-xs text-muted' }, payload.caption) : null)
