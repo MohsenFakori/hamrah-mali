@@ -30,7 +30,7 @@ final class LearningAdminService
             $st->execute([$path['id']]);
             $path['modules'] = $st->fetchAll();
             foreach ($path['modules'] as &$module) {
-                $ls = Database::pdo()->prepare('SELECT id,title,lesson_type,duration_estimate,sort_order,status,release_at,version FROM lessons WHERE module_id=? ORDER BY sort_order,created_at');
+                $ls = Database::pdo()->prepare('SELECT id,title,lesson_type,duration_estimate,sort_order,status,release_at FROM lessons WHERE module_id=? ORDER BY sort_order,created_at');
                 $ls->execute([$module['id']]);
                 $module['lessons'] = $ls->fetchAll();
             }
@@ -177,7 +177,7 @@ final class LearningAdminService
             $duration = isset($input['duration_estimate']) ? max(0, (int)$input['duration_estimate']) : null;
             $releaseAt = self::nullableDate($input['release_at'] ?? null);
             if ($existing) {
-                $pdo->prepare('UPDATE lessons SET module_id=?,content_item_id=?,title=?,lesson_type=?,duration_estimate=?,sort_order=?,status=?,release_at=?,version=version+1,updated_at=? WHERE id=?')
+                $pdo->prepare('UPDATE lessons SET module_id=?,content_item_id=?,title=?,lesson_type=?,duration_estimate=?,sort_order=?,status=?,release_at=?,updated_at=? WHERE id=?')
                     ->execute([$moduleId, $contentId, $title, $input['lesson_type'] ?? 'mixed', $duration, (int)($input['sort_order'] ?? 0), $storedStatus, $releaseAt, $now, $id]);
             } else {
                 $pdo->prepare('INSERT INTO lessons (id,module_id,content_item_id,title,lesson_type,duration_estimate,sort_order,status,release_at,version,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,1,?,?)')
@@ -441,7 +441,7 @@ final class LearningAdminService
             $now = self::now();
             $scheduled = !empty($lesson['release_at']) && $lesson['release_at'] > $now;
             $status = $scheduled ? 'scheduled' : 'published';
-            $pdo->prepare('UPDATE lessons SET status=?,version=version+1,updated_at=? WHERE id=?')
+            $pdo->prepare('UPDATE lessons SET status=?,updated_at=? WHERE id=?')
                 ->execute([$status, $now, $lessonId]);
             if (!empty($lesson['content_item_id'])) {
                 $pdo->prepare("UPDATE content_items SET status=?,published_at=CASE WHEN ?='published' THEN COALESCE(published_at,?) ELSE published_at END,updated_at=? WHERE id=?")
@@ -459,7 +459,7 @@ public static function archiveLesson(string $lessonId, string $actorId): void
         $st->execute([$lessonId]);
         $lesson = $st->fetch();
         if (!$lesson) throw HttpException::notFound('درس یافت نشد.');
-        $pdo->prepare("UPDATE lessons SET status='archived',updated_at=?,version=version+1 WHERE id=?")->execute([self::now(), $lessonId]);
+        $pdo->prepare("UPDATE lessons SET status='archived',updated_at=? WHERE id=?")->execute([self::now(), $lessonId]);
         if ($lesson['content_item_id']) $pdo->prepare("UPDATE content_items SET status='archived',updated_at=? WHERE id=?")->execute([self::now(), $lesson['content_item_id']]);
         self::audit($pdo, $actorId, 'learning.lesson_archived', 'lesson', $lessonId, []);
     }
@@ -530,7 +530,7 @@ public static function archiveLesson(string $lessonId, string $actorId): void
     private static function markLessonDraft(\PDO $pdo, string $lessonId): void
     {
         $now = self::now();
-        $pdo->prepare("UPDATE lessons SET status=CASE WHEN status IN ('published','scheduled') THEN 'draft' ELSE status END,version=version+1,updated_at=? WHERE id=?")
+        $pdo->prepare("UPDATE lessons SET status=CASE WHEN status IN ('published','scheduled') THEN 'draft' ELSE status END,updated_at=? WHERE id=?")
             ->execute([$now, $lessonId]);
         $pdo->prepare("UPDATE content_items SET status=CASE WHEN status IN ('published','scheduled') THEN 'draft' ELSE status END,updated_at=? WHERE id=(SELECT content_item_id FROM lessons WHERE id=?)")
             ->execute([$now, $lessonId]);
