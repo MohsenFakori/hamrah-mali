@@ -42,7 +42,8 @@ final class AuthContext
         ];
         self::$userPermissions = RbacService::permissionsForUser($row['id']);
 
-        return self::$currentUser;    }
+        return self::$currentUser;
+    }
 
     public static function user(): array
     {
