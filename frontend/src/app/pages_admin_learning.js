@@ -147,7 +147,7 @@ function pathCard(path) {
           ),
         ),
         (module.lessons || []).filter((lesson) => lesson.status !== 'archived').length ? h('div', { class: 'mt-3 space-y-2' }, ...module.lessons.filter((lesson) => lesson.status !== 'archived').map((lesson) => h('div', { class: 'flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-3' },
-          h('div', {}, h('b', { class: 'text-xs text-slate-800' }, lesson.title), h('p', { class: 'mt-1 text-[10px] text-slate-500' }, lesson.status + ' · ترتیب ' + lesson.sort_order + ' · نسخه ' + lesson.version)),
+          h('div', {}, h('b', { class: 'text-xs text-slate-800' }, lesson.title), h('p', { class: 'mt-1 text-[10px] text-slate-500' }, lesson.status + ' · ترتیب ' + lesson.sort_order)),
           h('div', { class: 'flex gap-2' }, badge(lesson.status === 'published' ? 'منتشر' : 'پیش‌نویس', lesson.status === 'published' ? 'success' : 'warning'), button('ویرایش درس', { style: 'secondary', onclick: () => lessonEditor(module, lesson) }), button('حذف درس', { style: 'danger', onclick: () => archiveLesson(lesson) })),
         ))) : h('p', { class: 'mt-3 text-xs text-slate-400' }, 'هنوز درسی در این بخش وجود ندارد.'),
       )),
@@ -249,6 +249,7 @@ const BLOCK_OPTIONS = [
   ['engagement', 'آزمون / نظرسنجی'],
   ['exercise', 'تمرین موجود'],
   ['checklist', 'چک‌لیست موجود'],
+  ['checkbox_list', 'فهرست چک‌باکس (بدون ذخیره پاسخ)'],
 ]
 
 function createBlockEditor(initial = [], lessonDetail = null) {
@@ -299,6 +300,10 @@ function createBlockEditor(initial = [], lessonDetail = null) {
         const items = textArea((payload.items || []).join('\n'), 'هر مورد را در یک خط بنویسید', 5)
         editor.append(field('موارد فهرست', items))
         readPayload = () => ({ items: items.value.split('\n').map((x) => x.trim()).filter(Boolean) })
+      } else if (model.block_type === 'checkbox_list') {
+        const items = textArea((payload.items || []).join('\\n'), 'هر گزینه را در یک خط بنویسید', 8)
+        editor.append(field('گزینه‌های چک‌باکس', items), h('p', { class: 'text-[10px] leading-5 text-slate-500' }, 'انتخاب کاربر فقط روی صفحه نمایش داده می‌شود و ذخیره یا برای عبور از درس استفاده نمی‌شود.'))
+        readPayload = () => ({ items: items.value.split('\\n').map((x) => x.trim()).filter(Boolean) })
       } else if (model.block_type === 'link') {
         const text = input({ placeholder: 'متن پیوند', value: payload.text || '' })
         const url = input({ placeholder: 'https://… یا مسیر داخلی', value: payload.url || '' })
@@ -471,7 +476,7 @@ async function lessonEditor(module, lesson = null) {
   const duration = input({ type: 'number', value: String(lesson?.duration_estimate || 15) })
   const releaseAt = input({ type: 'datetime-local', value: detail?.release_at ? new Date(detail.release_at).toISOString().slice(0, 16) : '' })
   const blockEditor = createBlockEditor(detail?.blocks || [], detail)
-  const blockHelp = h('p', { class: 'text-[11px] leading-5 text-slate-500' }, 'بلوک‌ها را اضافه و جابه‌جا کنید. عنوان، پاراگراف، فهرست، پیوند، جدول، نکته و رسانه در دسترس هستند. شناسه بلوک‌های موجود برای حفظ تاریخچه ثابت می‌ماند.')
+  const blockHelp = h('p', { class: 'text-[11px] leading-5 text-slate-500' }, 'بلوک‌ها را اضافه و جابه‌جا کنید. چک‌باکس‌ها صرفاً برای نمایش و انتخاب موقت هستند و پاسخ کاربران ذخیره نمی‌شود.')
   const exerciseEditor = createExerciseEditor(detail?.exercises || [])
   const checklistEditor = createChecklistEditor(detail?.checklists || [])
   const toolRows = tools.map((tool) => {
@@ -505,46 +510,6 @@ async function lessonEditor(module, lesson = null) {
     h('div', { class: 'border-t border-slate-100 pt-3' }, h('b', { class: 'text-sm text-slate-800' }, 'ابزارهای مالی متصل'), h('p', { class: 'my-2 text-[11px] text-slate-500' }, 'ابزارهای ضروری، شرط بازشدن درس بعدی خواهند بود.'), ...(toolRows.length ? toolRows.map((x) => x.row) : [h('p', { class: 'text-xs text-slate-400' }, 'ابزار فعالی تعریف نشده است.')])),
     h('div', { class: 'border-t border-slate-100 pt-3' }, h('b', { class: 'text-sm text-slate-800' }, 'آزمون‌ها و نظرسنجی‌های متصل'), h('p', { class: 'my-2 text-[11px] text-slate-500' }, 'فرم‌های ضروری، شرط عبور به درس بعدی هستند.'), ...(formRows.length ? formRows.map((x) => x.row) : [h('p', { class: 'text-xs text-slate-400' }, 'فرم منتشرشده‌ای وجود ندارد. ابتدا از بخش آزمون و نظرسنجی فرم بسازید.')])),
   )
-  if (lesson) {
-    body.prepend(button('مشاهده تاریخچه نسخه‌های منتشرشده', { style: 'secondary', onclick: async () => {
-      try {
-        const revisions = await api.get('/admin/learning/lessons/' + lesson.id + '/revisions')
-        const host = h('div', { class: 'max-h-[60vh] space-y-2 overflow-y-auto' })
-        const renderList = () => {
-          host.innerHTML = ''
-          if (!revisions.length) {
-            host.append(emptyState('هنوز نسخه منتشرشده‌ای ثبت نشده است', 'پس از انتشار درس، snapshot هر نسخه در این بخش نگهداری می‌شود.'))
-            return
-          }
-          revisions.forEach((revision) => host.append(h('div', { class: 'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3' },
-            h('div', {}, h('b', { class: 'text-sm text-slate-800' }, 'نسخه ' + revision.version), h('p', { class: 'mt-1 text-[10px] text-slate-500' }, revision.created_at), h('p', { class: 'mt-1 text-xs text-slate-600' }, revision.title)),
-            button('مشاهده محتوا', { style: 'secondary', onclick: async () => {
-              try {
-                const detail = await api.get('/admin/learning/lessons/' + lesson.id + '/revisions/' + revision.id)
-                const snapshot = detail.content_snapshot || {}
-                const blocks = snapshot.blocks || []
-                const preview = h('div', { class: 'max-h-[60vh] space-y-3 overflow-y-auto' },
-                  h('div', { class: 'rounded-xl bg-slate-50 p-3' }, h('b', { class: 'text-sm text-slate-900' }, detail.title), h('p', { class: 'mt-2 text-xs leading-6 text-slate-600' }, detail.summary || 'بدون خلاصه')),
-                  h('p', { class: 'text-[11px] text-slate-500' }, 'نسخه ' + detail.version + ' · ' + detail.created_at),
-                  h('div', { class: 'space-y-2' }, ...(blocks.length ? blocks.map((block, index) => {
-                    const payload = block.payload || {}
-                    const excerpt = payload.text || payload.content || payload.title || (payload.items || []).join('، ') || payload.caption || 'بلوک رسانه‌ای یا تعاملی'
-                    return h('div', { class: 'rounded-lg border border-slate-200 p-3' }, h('b', { class: 'text-[11px] text-slate-700' }, (index + 1) + '. ' + block.block_type), h('p', { class: 'mt-1 whitespace-pre-wrap text-xs leading-6 text-slate-600' }, String(excerpt).slice(0, 500)))
-                  }) : [emptyState('این نسخه بلوک محتوایی ندارد', '')])),
-                  h('p', { class: 'text-[10px] text-slate-500' }, 'تمرین‌ها: ' + ((snapshot.exercises || []).length) + ' · چک‌لیست‌ها: ' + ((snapshot.checklists || []).length) + ' · ابزارها: ' + ((snapshot.tools || []).length) + ' · فرم‌ها: ' + ((snapshot.engagements || []).length)),
-                  button('بازگشت به فهرست نسخه‌ها', { style: 'secondary', onclick: renderList }),
-                )
-                host.innerHTML = ''
-                host.append(preview)
-              } catch (error) { toast(error.message, 'danger') }
-            } }),
-          )))
-        }
-        modal('تاریخچه نسخه‌های درس', host)
-        renderList()
-      } catch (error) { toast(error.message, 'danger') }
-    } }))
-  }
   modal(lesson ? 'ویرایش درس' : 'افزودن درس', body)
   body.append(button('ذخیره تغییرات', { onclick: async () => {
     try {
