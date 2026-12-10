@@ -161,14 +161,14 @@ $token = $loginData['token'];
 
 $authHeaders = ['content-type' => 'application/json', 'authorization' => 'Bearer ' . $token];
 
-// پیمان مستقل: دسترسی محصول تا پذیرش اولیه مسدود است و فقط آخرین زمان نگهداری می‌شود.
+// پیمان مستقل و اختیاری است؛ فقط آخرین زمان پذیرش نگهداری می‌شود.
 $req = new HamrahMali\Core\Request('GET', '/api/v1/pledge', [], [], [], $authHeaders);
 $pledgeStatus = (new HamrahMali\Core\Kernel())->handle($req);
 $pledgeData = json_decode($pledgeStatus->body(), true)['data'] ?? [];
-check('پیمان برای کاربر جدید الزامی است', $pledgeStatus->status() === 200 && ($pledgeData['needs_acceptance'] ?? false) === true);
+check('وضعیت پیمان کاربر جدید برای نمایش یادآوری دریافت می‌شود', $pledgeStatus->status() === 200 && ($pledgeData['needs_acceptance'] ?? false) === true);
 $req = new HamrahMali\Core\Request('GET', '/api/v1/finance/snapshot', [], [], [], $authHeaders);
 $blockedFinance = (new HamrahMali\Core\Kernel())->handle($req);
-check('تا پیش از پذیرش پیمان API مالی مسدود است', $blockedFinance->status() === 403 && (json_decode($blockedFinance->body(), true)['error']['details']['reason'] ?? '') === 'pledge_required');
+check('API مالی پیش از پذیرش پیمان نیز در دسترس است', $blockedFinance->status() === 200);
 $req = new HamrahMali\Core\Request('POST', '/api/v1/pledge/accept', [], [], [], $authHeaders);
 $pledgeAccepted = (new HamrahMali\Core\Kernel())->handle($req);
 $acceptedAt = json_decode($pledgeAccepted->body(), true)['data']['accepted_at'] ?? null;
@@ -182,7 +182,7 @@ $pdo->prepare('UPDATE system_settings SET value=? WHERE "key"=?')->execute(['1',
 $pdo->prepare('UPDATE financial_pledge_acceptances SET accepted_at=? WHERE user_id=?')->execute([gmdate('c', time() - 2 * 86400), $loginData['user']['id']]);
 $req = new HamrahMali\Core\Request('GET', '/api/v1/finance/snapshot', [], [], [], $authHeaders);
 $renewalBlocked = (new HamrahMali\Core\Kernel())->handle($req);
-check('پس از پایان دوره تجدید، دسترسی دوباره به پیمان هدایت می‌شود', $renewalBlocked->status() === 403 && (json_decode($renewalBlocked->body(), true)['error']['details']['reason'] ?? '') === 'pledge_required');
+check('پس از پایان دوره تجدید فقط وضعیت یادآوری فعال می‌شود و API مالی باز می‌ماند', $renewalBlocked->status() === 200);
 $req = new HamrahMali\Core\Request('POST', '/api/v1/pledge/accept', [], [], [], $authHeaders);
 $renewedPledge = (new HamrahMali\Core\Kernel())->handle($req);
 check('تأیید مجدد فقط تاریخ آخر را به‌روزرسانی می‌کند', $renewedPledge->status() === 200 && (json_decode($renewedPledge->body(), true)['data']['accepted_at'] ?? null) !== null);
