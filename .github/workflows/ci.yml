@@ -4,10 +4,10 @@ on:
   push:
     branches:
       - main
+      - feature/learning-platform-engine
   pull_request:
     branches:
       - main
-      - feature/learning-experience
 
 # هر PR فقط یک اجرای فعال دارد؛ اجرای قدیمی با push جدید لغو می‌شود.
 concurrency:
